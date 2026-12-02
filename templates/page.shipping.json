@@ -19,7 +19,7 @@
             "show_as_accordion": false,
             "question": "",
             "answer_font_weight": "500",
-            "answer_before_table": "<p>We offer next working day delivery in the UK and standard international delivery within 1-5 working days.&nbsp;</p>",
+            "answer_before_table": "",
             "show_rates_table": true,
             "table_heading_destination": "Destination",
             "table_heading_delivery": "Delivery Time",
@@ -27,7 +27,7 @@
             "table_destinations": "UK\nEurope\nRest of the World*",
             "table_delivery_times": "Next working day\n1 - 3 working days\n3 - 5 working days",
             "table_costs": "£10\n£15\n£25",
-            "answer_after_table": "<p>All orders are shipped with DHL Express on a fully tracked service. Shipping charges do not include customs duties or import taxes, which may be charged by the destination country - please see&nbsp;Duties & Taxes.&nbsp;</p><p>We currently do not ship to Azerbaijan, Belarus, Russia or Ukraine.</p><p><span style=\"text-decoration:underline\"><strong>Dispatch & cut-off times</strong></span></p><p>Orders placed before 2:30pm UK time are dispatched the same working day.&nbsp;</p><p>UK next working day delivery applies to orders placed Monday to Thursday before 2:30pm UK time.</p><p>Orders placed after 2:30pm UK time on Friday, or over the weekend, will be dispatched the following Monday.&nbsp;</p><p>UK next working day delivery applies to mainland England, Scotland and Wales, excluding the Highlands and Islands.&nbsp;</p><p>Delivery times may vary during national and bank holidays. International delivery times may also be affected by customs clearance and procedures outside our control.</p>",
+            "answer_after_table": "<p>All orders are shipped with DHL Express on a fully tracked service. Shipping charges do not include customs duties or import taxes, which may be charged by the destination country - please see Duties & Taxes.&nbsp;<br/><br/>We currently do not ship to Azerbaijan, Belarus, Russia or Ukraine.</p><p><span style=\"text-decoration:underline\"><strong>Dispatch & cut-off times</strong></span></p><p>Orders placed before 2:30pm UK time are typically dispatched the same working day. During sale period, there may be slight delays in dispatch.<br/><br/>Orders placed after 2:30pm UK time on Friday, or over the weekend, will aim to be dispatched the following Monday.&nbsp;<br/><br/>UK delivery applies to mainland England, Scotland and Wales, excluding the Highlands and Islands.&nbsp;<br/><br/>Delivery times may vary during national and bank holidays. International delivery times may also be affected by customs clearance and procedures outside our control.</p>",
             "link_text": "",
             "link_url": "",
             "open_by_default": false
@@ -57,8 +57,8 @@
         "shipping_richtext_MPxCAn": {
           "type": "shipping_richtext",
           "settings": {
-            "category": "EU Customers - Right of Withdrawal",
-            "content": "<p>If your order was delivered to an address in the European Union, you have a statutory right to withdraw from your purchase within 14 days of receiving your goods, without giving a reason, unless an exception applies. This is separate from our standard returns process.&nbsp;</p><p>To exercise your EU right of withdrawal, please use the button below. If your order was not delivered to an EU address, or you do not wish to use this right, please follow our standard returns process instead.&nbsp;</p><p><a href=\"https://www.solacelondon.com/pages/shipping-returns#revoq-widerruf\"><span style=\"text-decoration:underline\"><strong>WITHDRAW FROM CONTRACT HERE</strong></span></a></p><p>We will email to acknowledge your request, and Customer Care may contact you if any further information is needed.&nbsp;</p><p>Any items included in your withdrawal request must be returned in line with our returns instructions before a refund is processed.&nbsp;</p><p>Where you withdraw, we will refund the price paid together with the standard outbound delivery cost, within 14 days of receiving the goods back or your proof of return. You are responsible for the cost of returning the goods.&nbsp;</p>"
+            "category": "UK & EU Customers - Right of Withdrawal",
+            "content": "<p>If your order was delivered to an address in the European Union, you have a statutory right to withdraw from your purchase within 14 days of receiving your goods, without giving a reason, unless an exception applies. This is separate from our standard returns process.&nbsp;</p><p>To exercise your EU right of withdrawal, please use the button below. If your order was not delivered to an EU address, or you do not wish to use this right, please follow our standard returns process instead.&nbsp;</p><p><a href=\"https://www.solacelondon.com/pages/shipping-returns#revoq-widerruf\"><span style=\"text-decoration:underline\"><strong>WITHDRAW FROM CONTRACT HERE</strong></span></a></p><p>We will email to acknowledge your request, and Customer Care may contact you if any further information is needed.&nbsp;</p><p>Any items included in your withdrawal request must be returned within 14 days of your request, in line with our returns instructions before a refund is processed.&nbsp;</p><p>Where you withdraw, we will refund the price paid together with the standard outbound delivery cost, within 14 days of receiving the goods back or your proof of return. You are responsible for the cost of returning the goods.&nbsp;</p>"
           }
         },
         "shipping_richtext_7TAxbx": {
@@ -70,6 +70,7 @@
         },
         "shipping_richtext_taKrmr": {
           "type": "shipping_richtext",
+          "disabled": true,
           "settings": {
             "category": "Customer Services",
             "content": "<p>Our Customer Care team is based in the United Kingdom.&nbsp;</p><p>For further help or enquiries, please contact us at&nbsp;<a href=\"mailto:help@solacelondon.com\">help@solacelondon.com</a>.&nbsp;</p><p>We are available Monday to Friday, 9:00am–5:00pm UK time, excluding UK bank holidays, and aim to respond within 2 working days.</p><p>Nothing in this policy affects your statutory rights.</p><p></p>"

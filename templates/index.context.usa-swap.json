@@ -13,10 +13,15 @@
   },
   "parent": "index.json",
   "sections": {
-    "hero_fullscreen_k4QYGJ": {
+    "hero_fullscreen_aigzqq": {
+      "disabled": true,
       "settings": {
-        "heading": "Now shipping to the US",
-        "cta_text": "Import duties, tariffs and taxes included"
+        "media_type": "image",
+        "image_desktop": "shopify://shop_images/More_Lines_Added_-_Desktop.jpg",
+        "image_mobile": "shopify://shop_images/More_Lines_Added_-_Mobile.jpg",
+        "heading": "T&Cs Apply",
+        "cta_text": "Shop Now",
+        "cta_link": "shopify://collections/archive-sale"
       },
       "blocks": {}
     }

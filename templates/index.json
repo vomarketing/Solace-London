@@ -11,6 +11,39 @@
   "sections": {
     "hero_fullscreen_aigzqq": {
       "type": "hero-fullscreen",
+      "disabled": true,
+      "name": "Hero Fullscreen",
+      "settings": {
+        "media_type": "image",
+        "image_desktop": "shopify://shop_images/Now_Live_-_Desktop.jpg",
+        "image_mobile": "shopify://shop_images/Now_Live_-_Mobile.jpg",
+        "enable_custom_mobile_height": false,
+        "custom_mobile_height": 667,
+        "video_desktop": "shopify://files/videos/SOLACE 3.mp4",
+        "video_url_desktop": "",
+        "video_url_mobile": "",
+        "video_autoplay": true,
+        "show_video_controls": true,
+        "video_controls_content_layout": "below",
+        "show_overlay": false,
+        "overlay_opacity": 40,
+        "overlay_color": "#000000",
+        "header_contrast_mode": "light",
+        "background_color": "#000000",
+        "text_color": "#ffffff",
+        "content_vertical_alignment": "bottom",
+        "heading": "T&Cs apply",
+        "heading_font_size": "text-reg-14",
+        "heading_uppercase": false,
+        "description": "",
+        "cta_text": "Shop Now",
+        "cta_link": "shopify://collections/archive-sale",
+        "cta_font_size": "text-reg-14",
+        "cta_uppercase": false
+      }
+    },
+    "hero_fullscreen_VdUAeD": {
+      "type": "hero-fullscreen",
       "name": "Hero Fullscreen",
       "settings": {
         "media_type": "video",
@@ -349,6 +382,7 @@
   },
   "order": [
     "hero_fullscreen_aigzqq",
+    "hero_fullscreen_VdUAeD",
     "hero_fullscreen_k4QYGJ",
     "two_ups_media_HyFTNx",
     "hero_fullscreen_8gXhRJ",

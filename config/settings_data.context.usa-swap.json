@@ -1,0 +1,19 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "context": {
+    "market": "usa-swap"
+  },
+  "current": {
+    "mbg_delivery_summary": "<p><strong>Items from The Online Archive are final sale cannot be returned or exchanged.</strong>&nbsp;</p><p>Order by 2:30pm UK time for same-day dispatch. During sale period, there may be slight delays in dispatch.</p><p>Full-price items may be returned within 14 days of receipt.</p>",
+    "mbg_final_sale_message": "Items from The Online Archive Sale and final sale and cannot be returned or exchanged",
+    "mbg_note_included": "Prices now include US import duties, tariffs and taxes. No additional charges will apply upon delivery"
+  }
+}
