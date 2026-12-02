@@ -15,7 +15,7 @@
       "type": "promo-bar",
       "name": "Promo bar",
       "settings": {
-        "enabled": false,
+        "enabled": true,
         "text": "Spring / Summer 27 Coming Soon",
         "link": "",
         "popup_enabled": true,
