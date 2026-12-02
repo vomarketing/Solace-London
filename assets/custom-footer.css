@@ -80,26 +80,6 @@
   }
 }
 
-/*
- * The newsletter popup can also be opened from outside the footer (the promo
- * bar's newsletter button) while the footer is still hidden. The popup is
- * fixed, but the group above it is a stacking context that sits under
- * #MainContent and, on mobile fullpage pages, is translated off-screen. Lift
- * it and cancel the offset for as long as the popup is open.
- */
-body .shopify-section-group-footer-group:has(.ft-NewsletterPopup:not([hidden])) {
-  z-index: 999;
-  transform: none;
-  transition: none;
-}
-
-/* Footer not revealed: sit above the promo bar rather than the footer. */
-@media (min-width: 1201px) {
-  .shopify-section-group-footer-group:not(:has(.js-section-footer.is-visible)) .ft-NewsletterPopup {
-    padding-bottom: calc(var(--promo-bar-bottom-height, 0px) + 40px);
-  }
-}
-
 .shopify-section--footer {
   display: block !important;
   width: 100%;
@@ -126,6 +106,10 @@ body .shopify-section-group-footer-group:has(.ft-NewsletterPopup:not([hidden])) 
   background-color: var(--Color_Primary, #ffffff);
   color: var(--Color_Secondary, #000000);
   padding: 50px 0 55px;
+
+  body[data-fullpage-scroll] & {
+    padding-bottom: calc(55px + var(--promo-bar-bottom-height, 0px));
+  }
 
   @media (max-width: 1200px) {
     flex: 1 0 auto;
@@ -172,6 +156,10 @@ body .shopify-section-group-footer-group:has(.ft-NewsletterPopup:not([hidden])) 
     --Footer_Gutter: 40px;
 
     padding: 40px 0;
+
+    body[data-fullpage-scroll] & {
+      padding-bottom: calc(40px + var(--promo-bar-bottom-height, 0px));
+    }
   }
 
   p {
@@ -350,7 +338,9 @@ body .shopify-section-group-footer-group:has(.ft-NewsletterPopup:not([hidden])) 
     max-width: 346px;
     line-height: var(--type-12-line-height);
   }
+}
 
+:is(.ft-Footer, .ft-NewsletterPopup) {
   .ft-Newsletter_Bottom {
     display: flex;
     flex-direction: column;
@@ -387,8 +377,17 @@ body .shopify-section-group-footer-group:has(.ft-NewsletterPopup:not([hidden])) 
   }
 
   .ft-Newsletter_Submit {
+    appearance: none;
     flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
     line-height: var(--type-12-line-height);
+    cursor: pointer;
     transition: opacity 0.2s ease;
 
     &:hover,
@@ -399,6 +398,7 @@ body .shopify-section-group-footer-group:has(.ft-NewsletterPopup:not([hidden])) 
 
   .ft-Newsletter_Status,
   .ft-Newsletter_Disclaimer {
+    margin: 0;
     font-size: var(--type-10-size);
     line-height: var(--type-10-line-height);
   }
@@ -460,7 +460,7 @@ body .shopify-section-group-footer-group:has(.ft-NewsletterPopup:not([hidden])) 
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: 40px 40px calc(var(--footer-height, 0px) + 40px);
+  padding: 40px 40px calc(var(--promo-bar-bottom-height, 0px) + 40px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -587,11 +587,17 @@ body.is-newsletter-popup-open {
 
 @media (max-width: 1200px) {
   .ft-NewsletterPopup {
-    padding: 40px;
+    padding: 40px 40px calc(var(--promo-bar-bottom-height, 0px) + 40px);
   }
 
   .ft-NewsletterPopup_Content {
     padding-bottom: 30px;
+  }
+}
+
+@media (min-width: 1025px) {
+  body:has(.js-section-footer.is-visible) .ft-NewsletterPopup {
+    padding-bottom: calc(var(--footer-height, 0px) + 40px);
   }
 }
 
@@ -623,7 +629,7 @@ body.is-newsletter-popup-open {
 
 @media (max-width: 767px) {
   .ft-NewsletterPopup_Content {
-    padding-bottom: 20px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
 }
 

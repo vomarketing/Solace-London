@@ -19,8 +19,15 @@ if (!window.PromoBarController) {
       newsletterPopup: '[data-newsletter-popup]'
     };
 
+    static classes = {
+      hasTop: 'has-promo-bar-top',
+      hasBottom: 'has-promo-bar-bottom',
+      isStacked: 'is-stacked'
+    };
+
     constructor() {
       this.selectors = PromoBarController.selectors;
+      this.classes = PromoBarController.classes;
       this.resizeObserver = new ResizeObserver(() => this.layout());
 
       this.observe();
@@ -37,19 +44,26 @@ if (!window.PromoBarController) {
 
     layout() {
       const totals = { top: 0, bottom: 0 };
+      const counts = { top: 0, bottom: 0 };
 
       this.bars.forEach((bar) => {
         const position = bar.dataset.promoBarPosition === 'top' ? 'top' : 'bottom';
+        bar.classList.toggle(this.classes.isStacked, counts[position] > 0);
         bar.style.setProperty('--promo-bar-offset', `${totals[position]}px`);
         totals[position] += bar.offsetHeight;
+        counts[position] += 1;
       });
 
       const root = document.documentElement.style;
       root.setProperty('--promo-bar-top-height', `${totals.top}px`);
       root.setProperty('--promo-bar-bottom-height', `${totals.bottom}px`);
 
+      document.body?.classList.toggle(this.classes.hasTop, totals.top > 0);
+      document.body?.classList.toggle(this.classes.hasBottom, totals.bottom > 0);
+
       // --header-height includes top bars (see custom-header.js), so re-measure.
       window.headerContrastController?.cacheHeaderHeight();
+      window.footerRevealInstance?.updateFooterHeight();
     }
 
     // Revealed only when the footer newsletter popup exists on the page.
@@ -115,6 +129,12 @@ if (!window.PromoBarController) {
         const closeButton = e.target.closest(this.selectors.close);
         if (closeButton) {
           this.close(closeButton.closest(this.selectors.bar), { restoreFocus: true });
+          return;
+        }
+
+        const newsletterButton = e.target.closest(this.selectors.newsletterButton);
+        if (newsletterButton && !newsletterButton.hidden) {
+          this.close(newsletterButton.closest(this.selectors.bar));
         }
       });
 

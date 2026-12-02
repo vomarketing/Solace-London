@@ -28,12 +28,25 @@
   pointer-events: auto;
 }
 
+.pb-PromoBar:has(.pb-PromoBar_Panel:not([hidden])) {
+  z-index: calc(var(--z-header, 10) + 2);
+}
+
+body[data-mobile-menu-open] .pb-PromoBar,
+body:has(.hd-Header[data-mega-open], .hd-MobileMenu[data-open]) .pb-PromoBar {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .pb-PromoBar-top {
   top: var(--promo-bar-offset, 0px);
 }
 
 .pb-PromoBar-bottom {
   bottom: var(--promo-bar-offset, 0px);
+}
+
+.pb-PromoBar-bottom:not(.is-stacked) {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 

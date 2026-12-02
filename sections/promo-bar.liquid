@@ -41,6 +41,11 @@
         endif
         if current_path == blank
           assign current_path = '/'
+        elsif current_path != '/'
+          assign current_last_char = current_path | slice: -1
+          if current_last_char == '/'
+            assign current_path = current_path | remove_last: '/'
+          endif
         endif
 
         assign path_lines = section.settings.paths | newline_to_br | split: '<br />'
@@ -133,20 +138,22 @@
             <div class="pb-PromoBar_PanelText">{{ section.settings.popup_text }}</div>
           {%- endif -%}
 
-          {%- if section.settings.button_label != blank -%}
-            {%- if section.settings.button_action == 'newsletter' -%}
-              {%- comment -%}
-                Opens the footer newsletter popup. promo-bar.js wires it up and
-                reveals it only if that popup is on the page.
-              {%- endcomment -%}
-              <button class="pb-PromoBar_Cta" type="button" data-promo-bar-newsletter hidden>
-                {{- section.settings.button_label | escape -}}
-              </button>
-            {%- elsif section.settings.button_link != blank -%}
-              <a class="pb-PromoBar_Cta" href="{{ section.settings.button_link }}">
-                {{- section.settings.button_label | escape -}}
-              </a>
+          {%- assign cta_label = section.settings.button_label | strip -%}
+          {%- if section.settings.button_action == 'newsletter' -%}
+            {%- if cta_label == blank -%}
+              {%- assign cta_label = 'general.newsletter_form.subscribe' | t -%}
             {%- endif -%}
+            {%- comment -%}
+              Opens the footer newsletter popup. promo-bar.js wires it up and
+              reveals it only if that popup is on the page.
+            {%- endcomment -%}
+            <button class="pb-PromoBar_Cta" type="button" data-promo-bar-newsletter hidden>
+              {{- cta_label | escape -}}
+            </button>
+          {%- elsif cta_label != blank and section.settings.button_link != blank -%}
+            <a class="pb-PromoBar_Cta" href="{{ section.settings.button_link }}">
+              {{- cta_label | escape -}}
+            </a>
           {%- endif -%}
         </div>
       </div>
@@ -227,7 +234,7 @@
         { "value": "newsletter", "label": "Open newsletter popup" }
       ],
       "default": "link",
-      "info": "The newsletter popup needs \"Enable newsletter popup\" turned on in the Footer section. If it's off, the button is hidden.",
+      "info": "Uses the newsletter popup and Klaviyo settings configured in the Footer section.",
       "visible_if": "{{ section.settings.popup_enabled }}"
     },
     {

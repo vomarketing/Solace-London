@@ -116,62 +116,6 @@
             </span>
             {{ section.settings.newsletter_popup_trigger_text | escape }}
           </button>
-
-          <div
-            class="ft-NewsletterPopup"
-            id="FooterNewsletterPopup-{{ section.id }}"
-            data-newsletter-popup
-            aria-hidden="true"
-            hidden
-          >
-            <button
-              class="ft-NewsletterPopup_Overlay"
-              type="button"
-              data-newsletter-popup-close
-              aria-label="Close newsletter popup"
-              tabindex="-1"
-            ></button>
-
-            <section
-              class="ft-NewsletterPopup_Dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="FooterNewsletterPopupTitle-{{ section.id }}"
-              tabindex="-1"
-            >
-              <header class="ft-NewsletterPopup_Header">
-                <h2 id="FooterNewsletterPopupTitle-{{ section.id }}">Newsletter</h2>
-
-                <button
-                  class="ft-NewsletterPopup_Close"
-                  type="button"
-                  data-newsletter-popup-close
-                >
-                  Close
-                </button>
-              </header>
-
-              <div class="ft-NewsletterPopup_Content">
-                <p>
-                  Subscribe to the Solace London newsletter for the latest collections,
-                  early access to new campaigns and exclusive products.
-                </p>
-
-                {%- assign form_id = 'FooterNewsletterPopup-' | append: section.id -%}
-
-                {% render 'footer-newsletter-popup-form',
-                  form_id: form_id,
-                  placeholder: newsletter_placeholder,
-                  klaviyo_company_id: klaviyo_company_id,
-                  klaviyo_list_id: klaviyo_list_id,
-                  source: 'Footer newsletter popup',
-                  disclaimer: section.settings.newsletter_disclaimer,
-                  interest_1: section.settings.newsletter_popup_interest_1,
-                  interest_2: section.settings.newsletter_popup_interest_2
-                %}
-              </div>
-            </section>
-          </div>
         {% else %}
           <div class="ft-Newsletter">
             {%- if section.settings.newsletter_heading_mobile != blank -%}
@@ -203,6 +147,63 @@
     </div>
   </div>
 </footer>
+
+<div
+  class="ft-NewsletterPopup"
+  id="FooterNewsletterPopup-{{ section.id }}"
+  data-newsletter-popup
+  data-newsletter-popup-section="{{ section.id }}"
+  aria-hidden="true"
+  hidden
+>
+  <button
+    class="ft-NewsletterPopup_Overlay"
+    type="button"
+    data-newsletter-popup-close
+    aria-label="Close newsletter popup"
+    tabindex="-1"
+  ></button>
+
+  <section
+    class="ft-NewsletterPopup_Dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="FooterNewsletterPopupTitle-{{ section.id }}"
+    tabindex="-1"
+  >
+    <header class="ft-NewsletterPopup_Header">
+      <h2 id="FooterNewsletterPopupTitle-{{ section.id }}">Newsletter</h2>
+
+      <button
+        class="ft-NewsletterPopup_Close"
+        type="button"
+        data-newsletter-popup-close
+      >
+        Close
+      </button>
+    </header>
+
+    <div class="ft-NewsletterPopup_Content">
+      <p>
+        Subscribe to the Solace London newsletter for the latest collections,
+        early access to new campaigns and exclusive products.
+      </p>
+
+      {%- assign form_id = 'FooterNewsletterPopupForm-' | append: section.id -%}
+
+      {% render 'footer-newsletter-popup-form',
+        form_id: form_id,
+        placeholder: newsletter_placeholder,
+        klaviyo_company_id: klaviyo_company_id,
+        klaviyo_list_id: klaviyo_list_id,
+        source: 'Footer newsletter popup',
+        disclaimer: section.settings.newsletter_disclaimer,
+        interest_1: section.settings.newsletter_popup_interest_1,
+        interest_2: section.settings.newsletter_popup_interest_2
+      %}
+    </div>
+  </section>
+</div>
 {%- for block in section.blocks -%}
   {%- if block.type == 'contact_us' -%}
     {%- render 'contact-modal', block: block -%}
@@ -288,6 +289,7 @@
       "type": "checkbox",
       "id": "newsletter_popup_enabled",
       "label": "Enable newsletter popup",
+      "info": "Replaces the inline footer form with a popup trigger. Promo bars set to \"Open newsletter popup\" can still open this popup when unchecked.",
       "default": false
     },
     {
