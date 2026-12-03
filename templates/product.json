@@ -36,6 +36,29 @@
             "uppercase": false
           }
         },
+        "measmerize_button_YfN3dU": {
+          "type": "shopify://apps/measmerize/blocks/button/ab14c80c-71c9-4bac-bd5a-5b544a82f188",
+          "settings": {
+            "cta_icon_type": "hanger",
+            "cta_icon_color": "#000000",
+            "cta_inherit_font": true,
+            "cta_system_font": "inter_n3",
+            "cta_custom_font_name": "",
+            "cta_font_size": 12,
+            "cta_text_copy": "Find your size",
+            "cta_text_color": "#000000",
+            "cta_text_decoration": "none",
+            "cta_text_alignment": "left",
+            "cta_type": "no_background",
+            "cta_background_color": "#ffffff",
+            "cta_border_color": "#FFFFFF",
+            "cta_border_radius": 0,
+            "cta_border_thickness": 0,
+            "cta_with": 0,
+            "cta_padding_block": 12,
+            "cta_padding_inline": 0
+          }
+        },
         "buy_buttons_VGTxwz": {
           "type": "buy_buttons",
           "settings": {
@@ -94,6 +117,7 @@
       "block_order": [
         "title_9BKNBY",
         "description_jt7ddV",
+        "measmerize_button_YfN3dU",
         "buy_buttons_VGTxwz",
         "duties_taxes_d76MTJ",
         "tab_content_jWBbB7",
@@ -103,7 +127,9 @@
       ],
       "name": "Main Product (New)",
       "settings": {
+        "show_breadcrumbs": false,
         "stock_note": "<p>Only a few left in stock</p>",
+        "stock_threshold": 5,
         "wishlist_enable": true,
         "enable_sticky_atc_mobile": true,
         "size_guide": "solace-standard-dress-guide",
@@ -127,7 +153,16 @@
       "type": "rich-text",
       "name": "Rich text",
       "settings": {
+        "background_color": "#ffffff",
+        "text_color": "#000000",
         "header_contrast_mode": "dark",
+        "disable_full_height": false,
+        "enable_custom_spacing": false,
+        "custom_padding_top": 160,
+        "custom_padding_bottom": 160,
+        "enable_custom_mobile_spacing": false,
+        "custom_mobile_padding_top": 160,
+        "custom_mobile_padding_bottom": 160,
         "text": "{{ product.metafields.custom.richtext_content_1 | metafield_tag }}",
         "text_font_size": "text-reg-14",
         "text_uppercase": false,
@@ -197,7 +232,16 @@
       "type": "rich-text",
       "name": "Rich text",
       "settings": {
+        "background_color": "#ffffff",
+        "text_color": "#000000",
         "header_contrast_mode": "dark",
+        "disable_full_height": false,
+        "enable_custom_spacing": false,
+        "custom_padding_top": 160,
+        "custom_padding_bottom": 160,
+        "enable_custom_mobile_spacing": false,
+        "custom_mobile_padding_top": 160,
+        "custom_mobile_padding_bottom": 160,
         "text": "<p>Solace London is a British womenswear brand founded by Laura Taylor and Ryan Holliday-Stevens in 2013. Longtime friends and collaborators, the duo share a dynamic background spanning design, production, retail, marketing and creative direction. Their combined sensibilities are visible in pieces that continuously blur the line between statement making and wearability</p>",
         "text_font_size": "text-reg-14",
         "text_uppercase": false,
@@ -209,6 +253,10 @@
         "max_width_tablet": 589,
         "max_width_mobile": 305
       }
+    },
+    "179631624990e67be5": {
+      "type": "apps",
+      "settings": {}
     }
   },
   "order": [
@@ -218,6 +266,7 @@
     "three_up_slider_Bwqyrf",
     "three_up_media_Bwqyrf",
     "related_products_3tzxLK",
-    "rich_text_qGAkrF"
+    "rich_text_qGAkrF",
+    "179631624990e67be5"
   ]
 }
