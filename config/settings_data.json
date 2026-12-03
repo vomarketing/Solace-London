@@ -108,6 +108,45 @@
         "type": "shopify://apps/cookieyes-gdpr/blocks/app-embed/44e5ef64-bf2c-4188-838c-6f3b0716b8e4",
         "disabled": false,
         "settings": {}
+      },
+      "9166797556468659154": {
+        "type": "shopify://apps/measmerize/blocks/script/ab14c80c-71c9-4bac-bd5a-5b544a82f188",
+        "disabled": false,
+        "settings": {
+          "widget_product_category_preview": "apparel_adult",
+          "widget_theme": "classic",
+          "widget_position": "right",
+          "widget_size_hub_width": 560,
+          "widget_invert_colors": "light",
+          "widget_solid_button_background": "#0f2534",
+          "widget_outline_button_color": "#9aa2b1",
+          "widget_multi_product": false,
+          "widget_gender_question": "display",
+          "widget_tone": "formal",
+          "widget_overlay_opacity": 70,
+          "widget_heading_inherit_font": true,
+          "widget_heading_sticky_header": true,
+          "widget_heading_system_font": "system_ui_n4",
+          "widget_heading_custom_font_name": "",
+          "widget_heading_font_size_scale": 100,
+          "widget_heading_background_color": "#ffffff",
+          "widget_heading_text_color": "#687083",
+          "widget_body_inherit_font": true,
+          "widget_body_system_font": "system_ui_n4",
+          "widget_body_custom_font_name": "",
+          "widget_body_font_size_scale": 100,
+          "widget_body_background_color": "#ffffff",
+          "widget_body_text_color": "#687083",
+          "widget_button_override_theme": false,
+          "widget_button_background_color": "#000000",
+          "widget_button_text_color": "#ffffff",
+          "widget_button_border_thickness": 1,
+          "widget_button_border_opacity": 100,
+          "widget_button_border_corner_radius": 0,
+          "widget_button_padding_block": 12,
+          "widget_button_text_transform": "default",
+          "widget_client_GA": "G-XXXXXXXXXX"
+        }
       }
     }
   }
