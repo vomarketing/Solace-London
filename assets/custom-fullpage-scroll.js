@@ -29,7 +29,7 @@ if (!window.FullpageScrollController) {
       footerSection: '.shopify-section--footer, .js-section-footer',
       footer: '.js-section-footer',
       videos: 'video',
-      ignoreScrollElements: '.drawer, .js-pdp-zoom-modal, .drw-Drawers, .js-cart-drawer'
+      ignoreScrollElements: '.drawer, .js-pdp-zoom-modal, .drw-Drawers, .js-cart-drawer, .ft-NewsletterPopup, .pb-PromoBar'
     };
 
     static classes = {
@@ -720,6 +720,7 @@ if (!window.FullpageScrollController) {
 
     canToggleFooter() {
       if (this.isChildLocked || !this.hasFooterStep() || !this.isOnLastSlide()) return false;
+      if (document.body.classList.contains('is-newsletter-popup-open')) return false;
       const now = Date.now();
       return now - (this.lastSlideChangeTime || 0) > this.config.footerRevealCooldown
         && now - this.lastFooterToggleTime > this.config.footerToggleCooldown;

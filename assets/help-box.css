@@ -128,7 +128,7 @@ body[data-mobile-menu-open] .hb-HelpBox_Launcher {
   .hb-HelpBox_Launcher {
     position: fixed;
     right: 20px;
-    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(20px + max(var(--promo-bar-bottom-height, 0px), env(safe-area-inset-bottom, 0px)));
     z-index: 30;
     display: block;
     padding: 15px 14px;
@@ -153,10 +153,10 @@ body[data-mobile-menu-open] .hb-HelpBox_Launcher {
   }
 
   body:has(.fullpage-slide.swiper-slide-active .hero-fullscreen__controls) .hb-HelpBox_Launcher {
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(88px + max(var(--promo-bar-bottom-height, 0px), env(safe-area-inset-bottom, 0px)));
 
     @media (max-width: 640px) {
-      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(82px + max(var(--promo-bar-bottom-height, 0px), env(safe-area-inset-bottom, 0px)));
     }
   }
 
