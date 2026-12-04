@@ -249,7 +249,32 @@ if (!window.FooterNewsletterController) {
       this.activePopup = null;
       this.previousFocus = null;
 
+      this.portalPopups();
       this.bindEvents();
+    }
+
+    /**
+     * Portals [data-newsletter-popup] to document.body (matching contact-modal.js)
+     */
+    portalPopups() {
+      if (!document.body) return;
+
+      document.querySelectorAll(this.selectors.newsletterPopup).forEach((popup) => {
+        if (popup.parentElement === document.body) return;
+
+        if (popup.id) {
+          document.querySelectorAll(`body > [id="${CSS.escape(popup.id)}"]`).forEach((stale) => {
+            if (stale !== popup) {
+              if (this.activePopup === stale) this.closePopup();
+              stale.remove();
+            }
+          });
+        }
+
+        document.body.appendChild(popup);
+      });
+
+      window.promoBarController?.connectNewsletterButtons();
     }
 
     closePopup() {
@@ -264,7 +289,13 @@ if (!window.FooterNewsletterController) {
       this.activePopup = null;
       this.previousFocus = null;
 
-      trigger?.focus();
+      if (trigger) {
+        if (trigger.hidden || trigger.closest('[hidden]')) {
+          trigger.closest('[data-promo-bar]')?.querySelector('[data-promo-bar-toggle]')?.focus();
+        } else {
+          trigger.focus();
+        }
+      }
     }
 
     bindEvents() {
@@ -278,6 +309,13 @@ if (!window.FooterNewsletterController) {
           const popup = popupId ? document.getElementById(popupId) : null;
 
           if (!popup) return;
+
+          const popupForm = popup.querySelector('[data-newsletter-popup-form]');
+          if (popupForm) {
+            popupForm.dataset.klaviyoSource = openButton.hasAttribute('data-promo-bar-newsletter')
+              ? 'Promo bar newsletter popup'
+              : 'Footer newsletter popup';
+          }
 
           this.previousFocus = openButton;
           this.activePopup = popup;
@@ -315,6 +353,22 @@ if (!window.FooterNewsletterController) {
 
         e.preventDefault();
         this.submitNewsletter(form);
+      }, { signal });
+
+      document.addEventListener('shopify:section:load', () => {
+        requestAnimationFrame(() => this.portalPopups());
+      }, { signal });
+
+      document.addEventListener('shopify:section:unload', (e) => {
+        const sectionId = e.detail?.sectionId;
+        if (!sectionId) return;
+
+        document.querySelectorAll(`body > [data-newsletter-popup-section="${CSS.escape(sectionId)}"]`).forEach((popup) => {
+          if (this.activePopup === popup) this.closePopup();
+          popup.remove();
+        });
+
+        requestAnimationFrame(() => window.promoBarController?.connectNewsletterButtons());
       }, { signal });
     }
 
@@ -400,7 +454,17 @@ if (!window.FooterNewsletterController) {
 
   window.FooterNewsletterController = FooterNewsletterController;
 
-  if (!window.footerNewsletterInstance) {
-    window.footerNewsletterInstance = new FooterNewsletterController();
+  const initFooterNewsletter = () => {
+    if (!window.footerNewsletterInstance) {
+      window.footerNewsletterInstance = new FooterNewsletterController();
+    } else {
+      window.footerNewsletterInstance.portalPopups();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFooterNewsletter);
+  } else {
+    initFooterNewsletter();
   }
 }
