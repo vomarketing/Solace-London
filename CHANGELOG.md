@@ -1,6 +1,16 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## v1.1.7 - 2026-12-03
+
+### Changed
+
+- SL-111 Fix bottom promo bar hero overlap and decouple newsletter popup from footer toggle
+- SL-75 Fix newsletter form visibility when triggered from the promo bar
+- SL-75 Prevent promo bar in footer from being hidden
+- SL-75 Add hide/retract popup option to promo bar
+- SL-75 Add configurable promo bar
+
 ## v1.1.6 - 2026-11-11
 
 ### Changed
