@@ -49,16 +49,18 @@
     }
   };
 
-  const preferQuotedResults = async (page, resolvedQuery) => {
+  const preferRelevantResults = async (page) => {
     const currentUrl = window.location.href;
     const url = new URL(currentUrl);
     const query = url.searchParams.get('q')?.trim();
-    updateSearchLinks(page, url, resolvedQuery || query || '');
-    if (!query || resolvedQuery || (query.startsWith('"') && query.endsWith('"'))) return;
+    updateSearchLinks(page, url, query || '');
+    if (!query) return;
 
-    const quotedQuery = `"${query}"`;
+    const preferredQuery = window.SolaceSearch.preferredQuery(query);
+    if (preferredQuery === query) return;
+
     const sectionUrl = new URL(currentUrl);
-    sectionUrl.searchParams.set('q', quotedQuery);
+    sectionUrl.searchParams.set('q', preferredQuery);
     sectionUrl.searchParams.set('type', 'product');
     sectionUrl.searchParams.set('section_id', page.dataset.sectionId);
     page.setAttribute('aria-busy', 'true');
@@ -81,12 +83,12 @@
 
         page.replaceChildren(...nextPage.childNodes);
         page.dataset.resultsCount = nextPage.dataset.resultsCount;
-        updateSearchLinks(page, url, quotedQuery);
+        updateSearchLinks(page, url, preferredQuery);
         window.BAO?.application?.reinitialiseModules(page);
         if (drawer) drawer.dispatchEvent(new CustomEvent('shopify:section:load', { bubbles: true }));
       }
     } catch (error) {
-      console.warn('[MainSearch] Quoted search error:', error);
+      console.warn('[MainSearch] Preferred search error:', error);
     } finally {
       page.removeAttribute('aria-busy');
     }
@@ -143,16 +145,7 @@
       page.dataset.searchPageInitialized = 'true';
 
       try {
-        const url = new URL(window.location.href);
-        const query = url.searchParams.get('q')?.trim();
-        const quotedQuery = query?.length > 1 && query.startsWith('"') && query.endsWith('"') ? query : null;
-        if (quotedQuery) url.searchParams.set('q', quotedQuery.slice(1, -1));
-        if (quotedQuery || url.searchParams.has('type')) {
-          url.searchParams.delete('type');
-          window.history.replaceState(window.history.state, '', url.href);
-        }
-
-        await preferQuotedResults(page, quotedQuery);
+        await preferRelevantResults(page);
         if (page.isConnected) {
           updateSearchMetadata(page);
           initQuickSearch(page);
