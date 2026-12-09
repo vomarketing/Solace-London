@@ -10,7 +10,7 @@
     assign form_action = routes.search_url
     assign drawer_id = 'search-filters'
     assign results_count = search.results_count
-    assign sort_keys = 'relevance,price-ascending,price-descending' | split: ','
+    assign sort_keys = 'created-descending,relevance,price-ascending,price-descending' | split: ','
   else
     assign filter_source = collection
     assign form_action = collection.url
@@ -21,6 +21,10 @@
 
   assign current_sort = filter_source.sort_by | default: filter_source.default_sort_by
   assign default_sort = filter_source.default_sort_by | default: 'relevance'
+  if context == 'search'
+    assign default_sort = 'created-descending'
+    assign current_sort = filter_source.sort_by | default: default_sort
+  endif
   assign id_prefix = context | default: 'collection' | append: '-filter-app-' | append: section.id
   assign has_open_group = false
   assign has_active_filters = false

@@ -84,7 +84,7 @@
             {%- endif -%}
 
             {%- assign visible_product_count = visible_product_count | plus: 1 -%}
-            <div class="prd-List_Item js-Animate" data-animation="Fade">
+            <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ item.id }}" data-created-at="{{ item.created_at | date: '%s' }}">
               {%- render 'product-card',
                 product: item,
                 enable_card_swipe: true,
@@ -126,6 +126,8 @@
     class="search-page js-search-page"
     data-section-id="{{ section.id | escape }}"
     data-results-count="{{ search.results_count }}"
+    data-page-count="{{ search_page_count }}"
+    data-page-size="{{ pagination_amount }}"
     {% if search.performed and search.terms != blank %}
       data-search-pending
       aria-busy="true"

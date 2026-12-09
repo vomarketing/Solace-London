@@ -9,6 +9,14 @@
     const clear = root.querySelector('[data-collection-filter-clear]');
     if (!form || !count || !submit) return;
 
+    if (form.querySelector('input[name="q"]')) {
+      form.dataset.defaultSort = 'created-descending';
+      const sort = new URL(window.location.href).searchParams.get('sort_by') || 'created-descending';
+      form.querySelectorAll('[name="sort_by"]').forEach((input) => {
+        input.checked = input.value === sort;
+      });
+    }
+
     const groups = Array.from(root.querySelectorAll('.collection-filter-v2__group'));
     const initialInputState = Array.from(form.querySelectorAll('input')).map((input) => ({
       input,
@@ -100,6 +108,7 @@
       if (form.querySelector('input[name="q"]')) {
         if (form.dataset.searchQuery) url.searchParams.set('q', form.dataset.searchQuery);
         url.searchParams.set('type', 'product');
+        if (url.searchParams.get('sort_by') === 'created-descending') url.searchParams.delete('sort_by');
       }
       url.searchParams.set('section_id', form.dataset.sectionId);
 

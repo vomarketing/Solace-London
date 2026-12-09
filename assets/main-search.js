@@ -61,26 +61,36 @@
     const currentUrl = window.location.href;
     const url = new URL(currentUrl);
     const query = url.searchParams.get('q')?.trim();
+    page.dataset.resolvedQuery = query || '';
     updateSearchLinks(page, url, query || '');
     if (!query) return;
 
     const preferredQuery = window.SolaceSearch.preferredQuery(query);
-    if (preferredQuery === query) return;
-
     const sectionUrl = new URL(currentUrl);
-    sectionUrl.searchParams.set('q', preferredQuery);
+    const newest = !url.searchParams.get('sort_by') || url.searchParams.get('sort_by') === 'created-descending';
+    if (newest) sectionUrl.searchParams.set('page', '1');
+    if (sectionUrl.searchParams.get('sort_by') === 'created-descending') sectionUrl.searchParams.delete('sort_by');
     sectionUrl.searchParams.set('type', 'product');
     sectionUrl.searchParams.set('section_id', page.dataset.sectionId);
     page.setAttribute('aria-busy', 'true');
 
     try {
-      const response = await fetch(sectionUrl.href);
-      if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
-      const nextDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
-      const nextPage = nextDocument.querySelector('.js-search-page');
-      const resultCount = parseInt(nextPage?.dataset.resultsCount, 10) || 0;
-
-      if (resultCount > 0 && page.isConnected && window.location.href === currentUrl) {
+      const request = async (term) => {
+        sectionUrl.searchParams.set('q', term);
+        const response = await fetch(sectionUrl.href);
+        if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const result = doc.querySelector('.js-search-page');
+        if (!result) throw new Error('Search section missing');
+        return result;
+      };
+      let resolvedQuery = preferredQuery;
+      let nextPage = await request(resolvedQuery);
+      if (Number(nextPage.dataset.resultsCount) === 0 && preferredQuery !== query) {
+        resolvedQuery = query;
+        nextPage = await request(query);
+      }
+      if (page.isConnected && window.location.href === currentUrl) {
         const drawer = document.querySelector('[data-module-drawers-drawer="search-filters"]');
         const nextDrawer = nextPage.querySelector('[data-module-drawers-drawer="search-filters"]');
         if (drawer && nextDrawer) {
@@ -92,7 +102,11 @@
         restoreSearchTerms(nextPage, query);
         page.replaceChildren(...nextPage.childNodes);
         page.dataset.resultsCount = nextPage.dataset.resultsCount;
-        updateSearchLinks(page, url, preferredQuery);
+        page.dataset.pageCount = nextPage.dataset.pageCount;
+        page.dataset.resolvedQuery = resolvedQuery;
+        page.dataset.searchResolved = 'true';
+        page.dataset.sourcePage = sectionUrl.searchParams.get('page') || '1';
+        updateSearchLinks(page, url, resolvedQuery);
         window.BAO?.application?.reinitialiseModules(page);
         if (drawer) drawer.dispatchEvent(new CustomEvent('shopify:section:load', { bubbles: true }));
       }
@@ -156,6 +170,7 @@
       try {
         await preferRelevantResults(page);
         if (page.isConnected) {
+          await window.SolaceSearch.sortNewest(page);
           updateSearchMetadata(page);
           initQuickSearch(page);
         }
