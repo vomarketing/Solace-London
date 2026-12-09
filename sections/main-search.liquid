@@ -139,7 +139,7 @@
           <div class="search-header__content">
             <h1 class="search-header__title text-reg-12">
               {%- if search.performed and search.terms != blank -%}
-                Search for “{{ display_search_terms | escape }}” ({{ visible_product_count }}{% if search_page_count > 1 %} on this page{% endif %})
+                Search for “<span class="js-search-terms">{{ display_search_terms | escape }}</span>” ({{ visible_product_count }}{% if search_page_count > 1 %} on this page{% endif %})
               {%- else -%}
                 {{ 'general.search.title' | t }}
               {%- endif -%}

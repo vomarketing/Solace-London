@@ -49,6 +49,14 @@
     }
   };
 
+  // Results may come from an internal title/tag query; always show the customer's text.
+  const restoreSearchTerms = (page, query) => {
+    const terms = page.querySelector('.js-search-terms');
+    if (terms) terms.textContent = query;
+    const quick = page.querySelector('.js-search-quick');
+    if (quick) quick.dataset.query = query;
+  };
+
   const preferRelevantResults = async (page) => {
     const currentUrl = window.location.href;
     const url = new URL(currentUrl);
@@ -81,6 +89,7 @@
           nextDrawer.remove();
         }
 
+        restoreSearchTerms(nextPage, query);
         page.replaceChildren(...nextPage.childNodes);
         page.dataset.resultsCount = nextPage.dataset.resultsCount;
         updateSearchLinks(page, url, preferredQuery);
