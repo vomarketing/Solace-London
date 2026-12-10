@@ -211,8 +211,7 @@ if (!customElements.get('predictive-search')) {
     }
 
     getSearchPageUrl(query) {
-      const displayQuery = query.length > 1 && query.startsWith('"') && query.endsWith('"') ? query.slice(1, -1) : query;
-      return this.sanitizeUrl(`${this.searchUrl}?q=${encodeURIComponent(displayQuery)}`);
+      return this.sanitizeUrl(`${this.searchUrl}?q=${encodeURIComponent(query)}`);
     }
 
     get currencySymbol() {
@@ -400,10 +399,10 @@ if (!customElements.get('predictive-search')) {
       this.showLoading(false);
     }
 
-    async requestSuggestions(query, signal) {
+    async requestSuggestions(query, signal, types = 'query,product') {
       const endpoint = `${this.predictiveSearchUrl}?q=${encodeURIComponent(
         query
-      )}&resources[type]=query,product&resources[limit]=${Math.max(this.maxQueries, this.maxProducts)}&resources[limit_scope]=each&section_id=${this.sectionId}`;
+      )}&resources[type]=${types}&resources[limit]=${Math.max(this.maxQueries, this.maxProducts)}&resources[limit_scope]=each&section_id=${this.sectionId}`;
 
       const response = await fetch(endpoint, { signal });
       if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
@@ -429,16 +428,28 @@ if (!customElements.get('predictive-search')) {
       this.showLoading(true);
 
       try {
-        const quotedQuery = query.startsWith('"') && query.endsWith('"') ? query : `"${query}"`;
-        let searchQuery = quotedQuery;
-        let json = await this.requestSuggestions(quotedQuery, signal);
+        const preferredQuery = window.SolaceSearch.preferredQuery(query);
+        let searchQuery = preferredQuery;
+        let json = await this.requestSuggestions(preferredQuery, signal);
         if (signal.aborted) return;
 
-        // Fall back to the original search when the quoted query has no products.
-        if (!json?.resources?.results?.products?.length && quotedQuery !== query) {
+        // Retain typo, SKU and descriptive searches when titles/tags do not match.
+        if (!json?.resources?.results?.products?.length && preferredQuery !== query) {
           searchQuery = query;
           json = await this.requestSuggestions(query, signal);
         }
+        if (signal.aborted) return;
+        // Field-scoped searches omit query suggestions; request those with the
+        // customer's text so the suggested-search links remain available.
+        if (searchQuery !== query) {
+          try {
+            const suggestions = await this.requestSuggestions(query, signal, 'query');
+            json.resources.results.queries = suggestions?.resources?.results?.queries || [];
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+          }
+        }
+        if (signal.aborted) return;
         json.searchQuery = searchQuery;
 
         // Manage cache size limit
@@ -567,7 +578,7 @@ if (!customElements.get('predictive-search')) {
       }
 
       if (this.productsContainer) {
-        const displayProducts = this.sortByNewest(products.slice(0, this.maxProducts));
+        const displayProducts = products.slice(0, this.maxProducts);
 
         if (displayProducts.length > 0) {
           this.productsContainer.innerHTML = displayProducts
@@ -629,10 +640,6 @@ if (!customElements.get('predictive-search')) {
       }
 
       this.openResults();
-    }
-
-    sortByNewest(products) {
-      return [...products].sort((a, b) => (b.published_date || '').localeCompare(a.published_date || ''));
     }
 
     resizeImageUrl(url, width) {
