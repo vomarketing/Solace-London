@@ -1,6 +1,13 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## v1.1.8 - 2026-12-10
+
+### Changed
+
+- Update the search terms on search page
+- Fix search
+
 ## v1.1.7 - 2026-12-03
 
 ### Changed

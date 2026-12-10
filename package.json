@@ -1,6 +1,6 @@
 {
   "name": "solace-london",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "private": true,
   "scripts": {
     "dev": "shopify theme dev --store=solace-london-development-store",
