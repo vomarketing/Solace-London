@@ -14,7 +14,7 @@
       "name": "Hero Fullscreen",
       "settings": {
         "media_type": "image",
-        "image_desktop": "shopify://shop_images/SS27-1.jpg",
+        "image_desktop": "shopify://shop_images/SS27-1b.jpg",
         "enable_custom_mobile_height": false,
         "custom_mobile_height": 667,
         "video_desktop": "shopify://files/videos/homepage3.mp4",
