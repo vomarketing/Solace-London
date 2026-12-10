@@ -1,3 +1,19 @@
+{%- assign search_mode = search.terms | slice: 0, 17 -%}
+{%- if search_mode == '__solace_cards__:' -%}
+  {%- assign card_handles = search.terms | remove_first: '__solace_cards__:' | split: ',' -%}
+  <div data-search-cards>
+    {%- for card_handle in card_handles limit: 20 -%}
+      {%- assign card_product = all_products[card_handle] -%}
+      {%- if card_product != blank -%}
+        <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ card_product.id }}">
+          {%- render 'product-card', product: card_product, enable_card_swipe: true, packshot_when_available: true,
+            check_first_image_tag: section.settings.enable_first_image_last_tag,
+            first_image_as_hover: section.settings.set_first_image_as_hover -%}
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+{%- else -%}
 {%- if settings.search_provider == 'klevu' -%}
   <div class="klv-Landing">
     <div class="klv-Landing_Inner lyt-Container">
@@ -53,6 +69,7 @@
   {{ 'main-collection.css' | asset_url | stylesheet_tag }}
   {{ 'collection-pagination.css' | asset_url | stylesheet_tag }}
   {{ 'main-search.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'search-newest.js' | asset_url }}" defer="defer"></script>
   <script src="{{ 'main-search.js' | asset_url }}" defer="defer"></script>
 
   {%- liquid
@@ -84,7 +101,7 @@
             {%- endif -%}
 
             {%- assign visible_product_count = visible_product_count | plus: 1 -%}
-            <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ item.id }}" data-created-at="{{ item.created_at | date: '%s' }}">
+            <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ item.id }}">
               {%- render 'product-card',
                 product: item,
                 enable_card_swipe: true,
@@ -128,6 +145,7 @@
     data-results-count="{{ search.results_count }}"
     data-page-count="{{ search_page_count }}"
     data-page-size="{{ pagination_amount }}"
+    data-mobile-columns="{{ section.settings.mobile_columns | default: '2' }}"
     {% if search.performed and search.terms != blank %}
       data-search-pending
       aria-busy="true"
@@ -141,7 +159,7 @@
           <div class="search-header__content">
             <h1 class="search-header__title text-reg-12">
               {%- if search.performed and search.terms != blank -%}
-                Search for “<span class="js-search-terms">{{ display_search_terms | escape }}</span>” ({{ visible_product_count }}{% if search_page_count > 1 %} on this page{% endif %})
+                Search for “<span class="js-search-terms">{{ display_search_terms | escape }}</span>” (<span class="js-search-count">{{ search.results_count }}</span>)
               {%- else -%}
                 {{ 'general.search.title' | t }}
               {%- endif -%}
@@ -236,6 +254,8 @@
       </div>
     </div>
   </div>
+
+{%- endif -%}
 
 {%- endif -%}
 

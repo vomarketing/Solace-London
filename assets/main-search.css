@@ -5,9 +5,33 @@
 }
 
 html:not(.util-NoJs) .search-page[data-search-pending] {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
+  .clc-List,
+  .search-empty,
+  .js-search-count {
+    visibility: hidden;
+  }
+
+  .clc-List,
+  .search-empty {
+    min-height: 50vh;
+  }
+}
+
+search-newest {
+  display: block;
+}
+
+.search-page__notice {
+  margin: 16px 0;
+}
+
+.search-page__retry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .search-page {
