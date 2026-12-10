@@ -401,7 +401,7 @@ if (!customElements.get('predictive-search')) {
 
     async requestSuggestions(query, signal, types = 'query,product') {
       const endpoint = `${this.predictiveSearchUrl}?q=${encodeURIComponent(
-        query
+        (types === 'query' ? query : window.SolaceSearch.productQuery(query))
       )}&resources[type]=${types}&resources[limit]=${Math.max(this.maxQueries, this.maxProducts)}&resources[limit_scope]=each&section_id=${this.sectionId}`;
 
       const response = await fetch(endpoint, { signal });

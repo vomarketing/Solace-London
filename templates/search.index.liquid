@@ -1,0 +1,14 @@
+{%- layout none -%}
+{%- paginate search.results by 50 -%}
+  {"count":{{ search.results_count | json }},"pages":{{ paginate.pages | json }},"products":[
+    {%- assign separator = '' -%}
+    {%- for item in search.results -%}
+      {%- if item.object_type == 'product' -%}
+        {%- unless item.tags contains 'remove-klevu' -%}
+          {{ separator }}{"id":{{ item.id | append: '' | json }},"handle":{{ item.handle | json }},"date":{{ item.created_at | date: '%s' | plus: 0 | json }}}
+          {%- assign separator = ',' -%}
+        {%- endunless -%}
+      {%- endif -%}
+    {%- endfor -%}
+  ]}
+{%- endpaginate -%}

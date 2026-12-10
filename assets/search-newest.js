@@ -1,190 +1,302 @@
 (() => {
-  const selectors = {
-    product: '.js-search-product',
-    list: '.clc-List',
-    grid: '.prd-List_Items',
-    pagination: '.collection-pagination',
-    form: '[data-module-drawers-drawer="search-filters"] [data-collection-filter-app-form]'
-  };
+  const { SolaceSearch: search } = window;
+  const wait = (milliseconds, signal) => new Promise((resolve, reject) => {
+    const abort = () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, milliseconds);
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
+  });
 
-  // Stable ties preserve Shopify's relevance order. Dates are creation dates,
-  // matching the collection's existing "New in" ordering.
-  const sortProducts = (products) => [...new Map(products.map((product) => [product.dataset.productId, product])).values()]
-    .sort((a, b) => Number(b.dataset.createdAt || 0) - Number(a.dataset.createdAt || 0));
-
-  const pageItems = (products, pageNumber, pageSize) => {
-    const pages = Math.max(1, Math.ceil(products.length / pageSize));
-    const current = Math.min(Math.max(1, pageNumber), pages);
-    return { current, pages, items: products.slice((current - 1) * pageSize, current * pageSize) };
-  };
-
-  const sortNewest = async (page) => {
-    const originalUrl = window.location.href;
-    const url = new URL(originalUrl);
-    const sort = url.searchParams.get('sort_by') || 'created-descending';
-    if (sort !== 'created-descending' || !url.searchParams.get('q')?.trim()) return;
-
-    const form = document.querySelector(selectors.form);
-    if (form) {
-      form.dataset.defaultSort = 'created-descending';
-      form.querySelectorAll('[name="sort_by"]').forEach((input) => {
-        input.checked = input.value === 'created-descending';
-      });
+  // One request at a time, with a bounded retry for network errors, 429 and 5xx.
+  const request = async (url, signal) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      signal?.addEventListener('abort', abort, { once: true });
+      const timeout = setTimeout(abort, 12000);
+      let delay = 500 * 2 ** attempt;
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (response.ok) return response;
+        const error = new Error(`Search request failed: ${response.status}`);
+        error.permanent = response.status !== 429 && response.status < 500;
+        const retryAfter = Number(response.headers.get('Retry-After'));
+        if (retryAfter > 0) delay = Math.min(retryAfter * 1000, 5000);
+        throw error;
+      } catch (error) {
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (error.permanent || attempt === 2) throw new Error(error.message || 'Search unavailable');
+      } finally {
+        clearTimeout(timeout);
+        signal?.removeEventListener('abort', abort);
+      }
+      await wait(delay, signal);
     }
+  };
 
-    const pageCount = Number(page.dataset.pageCount) || 0;
-    if (!pageCount) return;
-    const controller = new AbortController();
-    const cancel = () => controller.abort();
-    window.addEventListener('pagehide', cancel, { once: true });
-    page.setAttribute('aria-busy', 'true');
-    // Keep the header visible while broad searches load.
-    page.removeAttribute('data-search-pending');
-    const status = document.createElement('p');
-    status.className = 'text-reg-12';
-    status.setAttribute('role', 'status');
-    status.textContent = 'Sorting newest first…';
-    page.querySelector('.search-header').after(status);
-
-    try {
-      if (Number(page.dataset.resultsCount) > 25000) throw new Error('Search exceeds Shopify pagination limit');
-      const sourceUrl = new URL(url);
-      sourceUrl.searchParams.set('q', page.dataset.resolvedQuery || url.searchParams.get('q'));
-      sourceUrl.searchParams.set('type', 'product');
-      sourceUrl.searchParams.set('sort_by', 'relevance');
-      sourceUrl.searchParams.set('section_id', page.dataset.sectionId);
-      const batches = new Array(pageCount);
-      let cursor = 0;
-      // Bound parallel requests, and retain page order regardless of completion order.
-      await Promise.all(Array.from({ length: Math.min(4, pageCount) }, async () => {
-        while (cursor < pageCount) {
-          const index = cursor++;
-          if (page.dataset.searchResolved === 'true' && index + 1 === (Number(page.dataset.sourcePage) || 1)) {
-            batches[index] = [...page.querySelectorAll(selectors.product)];
-            continue;
-          }
-          const requestUrl = new URL(sourceUrl);
-          requestUrl.searchParams.set('page', index + 1);
-          const response = await fetch(requestUrl, { signal: controller.signal });
-          if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
-          const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-          const result = doc.querySelector('.js-search-page');
-          if (!result || Number(result.dataset.pageCount) !== pageCount) throw new Error('Search results changed during sorting');
-          batches[index] = [...result.querySelectorAll(selectors.product)];
-        }
-      }));
-      if (!page.isConnected || window.location.href !== originalUrl) return;
-      const products = sortProducts(batches.flat());
-      const pageSize = Number(page.dataset.pageSize) || 16;
-      let list = page.querySelector(selectors.list);
-      if (!list && products.length) {
-        list = document.createElement('section');
-        list.className = 'clc-List';
-        page.querySelector('.search-empty')?.replaceWith(list);
-      }
-      if (!list) {
-        status.remove();
-        return;
-      }
-      let grid = list.querySelector(selectors.grid);
-      if (!grid) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'prd-List';
-        grid = document.createElement('div');
-        grid.className = 'prd-List_Items prd-List_Items--3-col';
-        wrapper.append(grid);
-        list.prepend(wrapper);
-      }
-      const render = (requestedPage) => {
-        const { current, pages, items } = pageItems(products, requestedPage, pageSize);
-        grid.replaceChildren(...items);
-        list.querySelector(selectors.pagination)?.remove();
-        const navigation = document.createElement('nav');
-        navigation.className = 'collection-pagination';
-        navigation.setAttribute('aria-label', 'Pagination');
-        const inner = document.createElement('div');
-        inner.className = 'collection-pagination__inner';
-        const link = (label, target, className) => {
-          const element = document.createElement(target ? 'a' : 'span');
-          element.className = className;
-          element.textContent = label;
-          if (target) {
-            const targetUrl = new URL(url);
-            targetUrl.searchParams.set('page', target);
-            element.href = `${targetUrl.pathname}${targetUrl.search}`;
-            element.addEventListener('click', (event) => {
-              if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              history.pushState(history.state, '', element.href);
-              render(target);
-              page.scrollIntoView({ block: 'start' });
-            });
-          } else element.setAttribute('aria-disabled', 'true');
-          return element;
-        };
-        inner.append(link('Prev', current > 1 ? current - 1 : null, 'collection-pagination__direction'));
-        const numbers = document.createElement('ol');
-        numbers.className = 'collection-pagination__pages';
-        const visible = [...new Set([1, current - 1, current, current + 1, pages])].filter((n) => n > 0 && n <= pages).sort((a, b) => a - b);
-        let previous = 0;
-        for (const n of visible) {
-          if (previous && n > previous + 1) {
-            const gap = document.createElement('li');
-            gap.className = 'collection-pagination__item';
-            gap.textContent = '…';
-            numbers.append(gap);
-          }
-          const item = document.createElement('li');
-          item.className = 'collection-pagination__item';
-          const number = link(String(n), n === current ? null : n, 'collection-pagination__link');
-          if (n === current) {
-            number.removeAttribute('aria-disabled');
-            number.setAttribute('aria-current', 'page');
-          }
-          item.append(number);
-          numbers.append(item);
-          previous = n;
-        }
-        inner.append(numbers, link('Next', current < pages ? current + 1 : null, 'collection-pagination__direction'));
-        navigation.append(inner);
-        if (pages > 1) list.append(navigation);
-        const title = page.querySelector('.search-header__title');
-        title.replaceChildren(document.createTextNode(`Search for “${url.searchParams.get('q')}” (${products.length})`));
-        page.dataset.resultsCount = products.length;
-        const normalized = new URL(window.location.href);
-        if ((Number(normalized.searchParams.get('page')) || 1) !== current) {
-          normalized.searchParams.set('page', current);
-          history.replaceState(history.state, '', normalized.href);
-        }
-        window.BAO?.application?.reinitialiseModules(page);
-      };
-      render(Number(url.searchParams.get('page')) || 1);
-      // Back/forward uses the same complete result set without refetching.
-      window.addEventListener('popstate', () => {
-        const next = new URL(window.location.href);
-        const before = new URL(url);
+  class SearchNewest extends HTMLElement {
+    constructor() {
+      super();
+      this.selectors = { grid: '.prd-List_Items', product: '.js-search-product', pagination: '.collection-pagination', title: '.search-header__title' };
+      this.cards = new Map();
+      this.onPopState = () => {
+        const next = new URL(location.href);
+        const original = new URL(this.url);
         next.searchParams.delete('page');
-        before.searchParams.delete('page');
-        if (next.href === before.href) render(Number(new URL(window.location.href).searchParams.get('page')) || 1);
-        else window.location.reload();
-      });
-      status.remove();
-    } catch (error) {
-      controller.abort();
-      if (error.name !== 'AbortError') {
-        console.warn('[MainSearch] Newest sort failed:', error);
-        status.textContent = 'Newest sorting is temporarily unavailable. Showing relevance order. ';
-        const retry = document.createElement('button');
-        retry.type = 'button';
-        retry.textContent = 'Retry';
-        retry.addEventListener('click', () => window.location.reload());
-        status.append(retry);
-      }
-    } finally {
-      page.removeAttribute('aria-busy');
-      window.removeEventListener('pagehide', cancel);
+        original.searchParams.delete('page');
+        if (next.href === original.href) this.navigate(Number(new URL(location.href).searchParams.get('page')) || 1);
+        else location.reload();
+      };
+      this.onPageHide = () => this.controller?.abort();
     }
-  };
 
-  Object.assign(window.SolaceSearch, { sortNewest, sortProducts, pageItems });
+    connectedCallback() {
+      window.addEventListener('popstate', this.onPopState);
+      window.addEventListener('pagehide', this.onPageHide);
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort();
+      window.removeEventListener('popstate', this.onPopState);
+      window.removeEventListener('pagehide', this.onPageHide);
+      this.cards.clear();
+    }
+
+    async start(page) {
+      this.page = page;
+      this.url = new URL(location.href);
+      this.size = Number(page.dataset.pageSize) || 16;
+      this.controller = new AbortController();
+      page.querySelectorAll(this.selectors.product).forEach((card) => this.cards.set(card.dataset.productId, card));
+      try {
+        this.products = await this.loadIndex();
+        await this.navigate(Number(this.url.searchParams.get('page')) || 1);
+      } catch (error) {
+        if (error.name !== 'AbortError') this.showError(error);
+      }
+    }
+
+    sourceUrl() {
+      const url = new URL(this.url);
+      url.searchParams.set('q', this.page.dataset.resolvedQuery);
+      url.searchParams.set('type', 'product');
+      url.searchParams.set('sort_by', 'relevance');
+      url.searchParams.delete('section_id');
+      url.searchParams.delete('page');
+      return url;
+    }
+
+    async loadIndex() {
+      const url = this.sourceUrl();
+      url.searchParams.set('view', 'index');
+      const key = `solace:newest:${window.Shopify?.country || ''}:${window.Shopify?.currency?.active || ''}:${url.href}`;
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(key));
+        if (cached?.expires > Date.now() && cached.count === Number(this.page.dataset.resultsCount)) return cached.products;
+      } catch (_) { /* Storage can be unavailable in private browsing. */ }
+      const products = [];
+      let pages = 1;
+      for (let number = 1; number <= pages; number++) {
+        url.searchParams.set('page', number);
+        const response = await request(url.href, this.controller.signal);
+        const data = await response.json();
+        // Storefront search exposes at most 1,000 results. At the boundary we
+        // cannot establish completeness, so retain Shopify's native ordering.
+        if (data.count >= 1000) {
+          const error = new Error('Please narrow your search to use newest sorting.');
+          error.code = 'SEARCH_LIMIT';
+          throw error;
+        }
+        if (!Array.isArray(data.products) || !Number.isInteger(data.pages) || data.pages > 20) throw new Error('Invalid search index');
+        if (data.count !== Number(this.page.dataset.resultsCount)) throw new Error('Search changed while loading. Please retry.');
+        pages = data.pages;
+        products.push(...data.products);
+      }
+      const sorted = [...new Map(products.map((product) => [product.id, product])).values()].sort((a, b) => b.date - a.date);
+      if (sorted.length !== Number(this.page.dataset.resultsCount)) throw new Error('Incomplete search index');
+      try {
+        sessionStorage.setItem(key, JSON.stringify({ products: sorted, count: sorted.length, expires: Date.now() + 120000 }));
+      } catch (_) { /* Continue without caching if storage is full. */ }
+      return sorted;
+    }
+
+    async loadCards(products) {
+      const missing = products.filter((product) => !this.cards.has(product.id));
+      // all_products supports 20 unique handles per Liquid render. Fetch only
+      // missing cards from the requested sorted page, preserving theme settings.
+      for (let offset = 0; offset < missing.length; offset += 20) {
+        const url = new URL(this.url);
+        url.search = '';
+        url.searchParams.set('q', `__solace_cards__:${missing.slice(offset, offset + 20).map((product) => product.handle).join(',')}`);
+        url.searchParams.set('section_id', this.page.dataset.sectionId);
+        const response = await request(url.href, this.controller.signal);
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        doc.querySelectorAll(this.selectors.product).forEach((card) => this.cards.set(card.dataset.productId, card));
+      }
+      if (products.some((product) => !this.cards.has(product.id))) throw new Error('Some products changed. Please retry.');
+    }
+
+    async navigate(number, focus = false, push = false) {
+      this.controller?.abort();
+      this.controller = new AbortController();
+      const controller = this.controller;
+      this.page.setAttribute('aria-busy', 'true');
+      const pages = Math.max(1, Math.ceil(this.products.length / this.size));
+      const current = Math.min(Math.max(1, number), pages);
+      const products = this.products.slice((current - 1) * this.size, current * this.size);
+      try {
+        await this.loadCards(products);
+        if (controller.signal.aborted || !this.isConnected) return;
+        this.render(products, current, pages);
+        const url = new URL(this.url);
+        url.searchParams.set('page', current);
+        if (push) history.pushState(history.state, '', url.href);
+        else if (current !== number) history.replaceState(history.state, '', url.href);
+        if (focus) {
+          const title = this.page.querySelector(this.selectors.title);
+          title.setAttribute('tabindex', '-1');
+          title.focus({ preventScroll: true });
+          title.scrollIntoView({ block: 'start' });
+        }
+        // Retain at most the current page plus one additional page of cards.
+        const visible = new Set(products.map((product) => product.id));
+        for (const id of this.cards.keys()) {
+          if (this.cards.size <= this.size * 2) break;
+          if (!visible.has(id)) this.cards.delete(id);
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') this.showError(error);
+      } finally {
+        if (this.controller === controller) this.page.removeAttribute('aria-busy');
+      }
+    }
+
+    render(products, current, pages) {
+      this.querySelector('[role="status"]')?.remove();
+      let grid = this.page.querySelector(this.selectors.grid);
+      if (!grid) {
+        const list = document.createElement('section');
+        list.className = `clc-List clc-List--mobile-columns-${this.page.dataset.mobileColumns || '2'}`;
+        list.innerHTML = '<div class="prd-List"><div class="prd-List_Items prd-List_Items--3-col"></div></div>';
+        this.page.querySelector('.search-empty')?.replaceWith(list);
+        grid = list.querySelector(this.selectors.grid);
+      }
+      this.rendered = true;
+      grid.replaceChildren(...products.map((product) => this.cards.get(product.id)));
+      this.page.querySelector(this.selectors.pagination)?.remove();
+      if (pages > 1) grid.closest('.clc-List').append(this.pagination(current, pages));
+      window.BAO?.application?.reinitialiseModules(grid.parentElement);
+    }
+
+    pagination(current, pages) {
+      const nav = document.createElement('nav');
+      nav.className = 'collection-pagination';
+      nav.setAttribute('aria-label', 'Pagination');
+      const inner = document.createElement('div');
+      inner.className = 'collection-pagination__inner';
+      inner.append(this.pageLink('Prev', current > 1 ? current - 1 : null, 'direction'));
+      const numbers = document.createElement('ol');
+      numbers.className = 'collection-pagination__pages';
+      const visible = [...new Set([1, current - 1, current, current + 1, pages])].filter((n) => n > 0 && n <= pages).sort((a, b) => a - b);
+      let previous = 0;
+      for (const number of visible) {
+        if (previous && number > previous + 1) {
+          const gap = document.createElement('li');
+          gap.className = 'collection-pagination__item';
+          gap.innerHTML = '<span class="collection-pagination__ellipsis">…</span>';
+          numbers.append(gap);
+        }
+        const item = document.createElement('li');
+        item.className = 'collection-pagination__item';
+        const link = this.pageLink(String(number), number === current ? null : number, 'link');
+        if (number === current) {
+          link.removeAttribute('aria-disabled');
+          link.setAttribute('aria-current', 'page');
+        }
+        item.append(link);
+        numbers.append(item);
+        previous = number;
+      }
+      inner.append(numbers, this.pageLink('Next', current < pages ? current + 1 : null, 'direction'));
+      nav.append(inner);
+      return nav;
+    }
+
+    pageLink(label, target, kind) {
+      const link = document.createElement(target ? 'a' : 'span');
+      link.className = `collection-pagination__${kind}`;
+      link.textContent = label;
+      if (!target) link.setAttribute('aria-disabled', 'true');
+      else {
+        const url = new URL(this.url);
+        url.searchParams.set('page', target);
+        link.href = url.href;
+        link.addEventListener('click', (event) => {
+          if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          this.navigate(target, true, true);
+        });
+      }
+      return link;
+    }
+
+    showError(error) {
+      console.warn('[SearchNewest]', error);
+      let status = this.querySelector('[role="status"]');
+      if (!status) {
+        status = document.createElement('p');
+        status.className = 'search-page__notice text-reg-12';
+        status.setAttribute('role', 'status');
+        this.append(status);
+      }
+      if (!this.rendered) {
+        // The initial Liquid response is page one in relevance order. Make its
+        // URL, controls and pagination agree when newest cannot be completed.
+        const fallbackUrl = new URL(this.url);
+        fallbackUrl.searchParams.set('sort_by', 'relevance');
+        fallbackUrl.searchParams.set('page', '1');
+        history.replaceState(history.state, '', fallbackUrl.href);
+        const form = document.querySelector('[data-module-drawers-drawer="search-filters"] [data-collection-filter-app-form]');
+        form?.querySelectorAll('[name="sort_by"]').forEach((input) => { input.checked = input.value === 'relevance'; });
+        form?.dispatchEvent(new Event('change', { bubbles: true }));
+        this.page.querySelectorAll(`${this.selectors.pagination} a`).forEach((link) => {
+          const target = new URL(link.href);
+          target.searchParams.set('sort_by', 'relevance');
+          link.href = target.href;
+        });
+      }
+      const message = error.code === 'SEARCH_LIMIT'
+        ? 'Please narrow your search to sort by newest. Showing relevance order. '
+        : this.rendered ? 'Unable to load this page. Your previous results are still displayed. ' : 'Newest sorting is temporarily unavailable. Showing relevance order. ';
+      status.replaceChildren(document.createTextNode(message));
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'search-page__retry';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => location.assign(this.url.href));
+      const fallback = document.createElement('a');
+      const url = new URL(this.url);
+      url.searchParams.set('sort_by', 'relevance');
+      url.searchParams.delete('page');
+      fallback.href = url.href;
+      fallback.textContent = 'Sort by relevance';
+      if (error.code !== 'SEARCH_LIMIT') status.append(retry, document.createTextNode(' · '));
+      status.append(fallback);
+      this.page.removeAttribute('aria-busy');
+    }
+  }
+
+  if (!customElements.get('search-newest')) customElements.define('search-newest', SearchNewest);
+  Object.assign(search, {
+    request,
+    async sortNewest(page) {
+      const url = new URL(location.href);
+      if ((url.searchParams.get('sort_by') || 'created-descending') !== 'created-descending' || !Number(page.dataset.resultsCount)) return;
+      page.querySelector('search-newest')?.remove();
+      const component = document.createElement('search-newest');
+      page.querySelector('.search-header').after(component);
+      await component.start(page);
+    }
+  });
 })();
