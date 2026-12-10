@@ -52,7 +52,7 @@
   // Results may come from an internal title/tag query; always show the customer's text.
   const restoreSearchTerms = (page, query) => {
     const terms = page.querySelector('.js-search-terms');
-    if (terms) terms.textContent = query;
+    if (terms) terms.textContent = window.SolaceSearch.displayQuery(query);
     const quick = page.querySelector('.js-search-quick');
     if (quick) quick.dataset.query = query;
   };
@@ -76,8 +76,8 @@
 
     try {
       const request = async (term) => {
-        sectionUrl.searchParams.set('q', term);
-        const response = await fetch(sectionUrl.href);
+        sectionUrl.searchParams.set('q', window.SolaceSearch.productQuery(term));
+        const response = await window.SolaceSearch.request(sectionUrl.href);
         if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
         const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
         const result = doc.querySelector('.js-search-page');
@@ -103,9 +103,8 @@
         page.replaceChildren(...nextPage.childNodes);
         page.dataset.resultsCount = nextPage.dataset.resultsCount;
         page.dataset.pageCount = nextPage.dataset.pageCount;
+        resolvedQuery = sectionUrl.searchParams.get('q');
         page.dataset.resolvedQuery = resolvedQuery;
-        page.dataset.searchResolved = 'true';
-        page.dataset.sourcePage = sectionUrl.searchParams.get('page') || '1';
         updateSearchLinks(page, url, resolvedQuery);
         window.BAO?.application?.reinitialiseModules(page);
         if (drawer) drawer.dispatchEvent(new CustomEvent('shopify:section:load', { bubbles: true }));
@@ -170,9 +169,9 @@
       try {
         await preferRelevantResults(page);
         if (page.isConnected) {
+          initQuickSearch(page);
           await window.SolaceSearch.sortNewest(page);
           updateSearchMetadata(page);
-          initQuickSearch(page);
         }
       } finally {
         page.removeAttribute('data-search-pending');

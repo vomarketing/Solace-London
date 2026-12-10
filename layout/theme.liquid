@@ -110,7 +110,6 @@
     {%- if settings.search_provider != 'klevu' -%}
       {{ 'predictive-search.css' | asset_url | stylesheet_tag }}
       <script src="{{ 'search-query.js' | asset_url }}" defer="defer"></script>
-      <script src="{{ 'search-newest.js' | asset_url }}" defer="defer"></script>
       <script src="{{ 'predictive-search.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
 
