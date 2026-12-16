@@ -76,7 +76,7 @@
 
     try {
       const request = async (term) => {
-        sectionUrl.searchParams.set('q', window.SolaceSearch.productQuery(term));
+        sectionUrl.searchParams.set('q', term);
         const response = await window.SolaceSearch.request(sectionUrl.href);
         if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
         const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
