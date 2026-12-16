@@ -7,7 +7,7 @@
     else signal?.addEventListener('abort', abort, { once: true });
   });
 
-  // One request at a time, with a bounded retry for network errors, 429 and 5xx.
+  // Bounded retries for network errors, 429 and 5xx. Index loading uses at most two concurrent requests.
   const request = async (url, signal) => {
     for (let attempt = 0; attempt < 3; attempt++) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -70,7 +70,13 @@
       this.controller = new AbortController();
       page.querySelectorAll(this.selectors.product).forEach((card) => this.cards.set(card.dataset.productId, card));
       try {
-        this.products = await this.loadIndex();
+        const cards = [...this.cards.values()];
+        // All matching cards are already available for a single-page search.
+        // Sort locally without downloading an index or requesting cards again.
+        this.products = Number(page.dataset.resultsCount) <= this.size && cards.length === Number(page.dataset.resultsCount)
+          ? cards.map((card) => ({ id: card.dataset.productId, date: Number(card.dataset.createdAt) || 0 }))
+            .sort((a, b) => b.date - a.date)
+          : await this.loadIndex();
         await this.navigate(Number(this.url.searchParams.get('page')) || 1);
       } catch (error) {
         if (error.name !== 'AbortError') this.showError(error);
@@ -95,11 +101,11 @@
         const cached = JSON.parse(sessionStorage.getItem(key));
         if (cached?.expires > Date.now() && cached.count === Number(this.page.dataset.resultsCount)) return cached.products;
       } catch (_) { /* Storage can be unavailable in private browsing. */ }
-      const products = [];
-      let pages = 1;
-      for (let number = 1; number <= pages; number++) {
-        url.searchParams.set('page', number);
-        const response = await request(url.href, this.controller.signal);
+      const signal = this.controller.signal;
+      const loadPage = async (number, expectedPages) => {
+        const pageUrl = new URL(url);
+        pageUrl.searchParams.set('page', number);
+        const response = await request(pageUrl.href, signal);
         const data = await response.json();
         // Storefront search exposes at most 1,000 results. At the boundary we
         // cannot establish completeness, so retain Shopify's native ordering.
@@ -108,15 +114,32 @@
           error.code = 'SEARCH_LIMIT';
           throw error;
         }
-        if (!Array.isArray(data.products) || !Number.isInteger(data.pages) || data.pages > 20) throw new Error('Invalid search index');
-        if (data.count !== Number(this.page.dataset.resultsCount)) throw new Error('Search changed while loading. Please retry.');
-        pages = data.pages;
-        products.push(...data.products);
+        if (!Array.isArray(data.products) || !Number.isInteger(data.pages) || data.pages < 1 || data.pages > 20) throw new Error('Invalid search index');
+        if (data.count !== Number(this.page.dataset.resultsCount) || (expectedPages && data.pages !== expectedPages)) throw new Error('Search changed while loading. Please retry.');
+        return data;
+      };
+      const first = await loadPage(1);
+      const batches = [first.products];
+      let nextPage = 2;
+      try {
+        await Promise.all(Array.from({ length: Math.min(2, first.pages - 1) }, async () => {
+          while (nextPage <= first.pages) {
+            if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            const number = nextPage++;
+            const data = await loadPage(number, first.pages);
+            batches[number - 1] = data.products;
+          }
+        }));
+      } catch (error) {
+        this.controller.abort();
+        throw error;
       }
+      // Keep source-page order for stable date ties, regardless of completion order.
+      const products = batches.flat();
       const sorted = [...new Map(products.map((product) => [product.id, product])).values()].sort((a, b) => b.date - a.date);
       if (sorted.length !== Number(this.page.dataset.resultsCount)) throw new Error('Incomplete search index');
       try {
-        sessionStorage.setItem(key, JSON.stringify({ products: sorted, count: sorted.length, expires: Date.now() + 120000 }));
+        sessionStorage.setItem(key, JSON.stringify({ products: sorted, count: sorted.length, expires: Date.now() + 600000 }));
       } catch (_) { /* Continue without caching if storage is full. */ }
       return sorted;
     }
