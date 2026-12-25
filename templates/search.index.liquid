@@ -1,14 +1,17 @@
 {%- layout none -%}
 {%- paginate search.results by 50 -%}
+  {%- assign excluded_count = 0 -%}
+  {%- assign scanned_count = 0 -%}
   {"count":{{ search.results_count | json }},"pages":{{ paginate.pages | json }},"products":[
     {%- assign separator = '' -%}
     {%- for item in search.results -%}
-      {%- if item.object_type == 'product' -%}
-        {%- unless item.tags contains 'remove-klevu' -%}
-          {{ separator }}{"id":{{ item.id | append: '' | json }},"handle":{{ item.handle | json }},"date":{{ item.created_at | date: '%s' | plus: 0 | json }}}
-          {%- assign separator = ',' -%}
-        {%- endunless -%}
+      {%- assign scanned_count = scanned_count | plus: 1 -%}
+      {%- if item.object_type != 'product' or item.tags contains 'remove-klevu' -%}
+        {%- assign excluded_count = excluded_count | plus: 1 -%}
+      {%- else -%}
+        {{ separator }}{"id":{{ item.id | append: '' | json }},"handle":{{ item.handle | json }},"date":{{ item.created_at | date: '%s' | plus: 0 | json }}}
+        {%- assign separator = ',' -%}
       {%- endif -%}
     {%- endfor -%}
-  ]}
+  ],"excludedCount":{{ excluded_count | json }},"scannedCount":{{ scanned_count | json }}}
 {%- endpaginate -%}

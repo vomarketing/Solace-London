@@ -202,8 +202,7 @@
         </div>
       </div>
 
-      {%- if search.performed -%}
-        {%- if visible_product_count == 0 -%}
+      {%- capture search_empty_markup -%}
           <div class="search-empty">
             <h2 class="search-empty__title text-med-14 uppercase">{{ 'general.search.no_results_title' | t }}</h2>
             <p class="search-empty__text text-reg-12">{{ 'general.search.no_results_html' | t }}</p>
@@ -211,6 +210,12 @@
               {{ 'general.search.continue_shopping' | t }}
             </a>
           </div>
+      {%- endcapture -%}
+      <template class="js-search-empty-template">{{ search_empty_markup }}</template>
+
+      {%- if search.performed -%}
+        {%- if visible_product_count == 0 -%}
+          {{ search_empty_markup }}
         {%- endif -%}
         {{ search_product_results }}
 

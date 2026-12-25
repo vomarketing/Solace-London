@@ -16,7 +16,7 @@
   };
 
   const updateSearchMetadata = (page) => {
-    const count = Number.parseInt(page.dataset.resultsCount, 10);
+    const count = Number.parseInt(page.dataset.visibleResultsCount ?? page.dataset.resultsCount, 10);
     if (!Number.isFinite(count) || count < 0) return;
 
     const updateCount = (title) =>

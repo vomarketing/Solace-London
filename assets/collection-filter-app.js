@@ -23,8 +23,14 @@
       checked: input.checked
     }));
     const initialGroupState = groups.map((group) => group.open);
-    const initialResultCount = count.textContent;
+    let initialResultCount = count.textContent;
     let request;
+    form.addEventListener('search:visible-count', (event) => {
+      initialResultCount = String(event.detail.count);
+      // Preserve a preview count if the customer has started changing filters.
+      const unchanged = initialInputState.every(({ input, checked }) => input.checked === checked);
+      if (!request && unchanged) count.textContent = initialResultCount;
+    });
 
     groups.forEach((group) => {
       group.addEventListener('toggle', () => {

@@ -77,6 +77,7 @@
           ? cards.map((card) => ({ id: card.dataset.productId, date: Number(card.dataset.createdAt) || 0 }))
             .sort((a, b) => b.date - a.date)
           : await this.loadIndex();
+        this.updateVisibleCount();
         await this.navigate(Number(this.url.searchParams.get('page')) || 1);
       } catch (error) {
         if (error.name !== 'AbortError') this.showError(error);
@@ -96,10 +97,12 @@
     async loadIndex() {
       const url = this.sourceUrl();
       url.searchParams.set('view', 'index');
-      const key = `solace:newest:${window.Shopify?.country || ''}:${window.Shopify?.currency?.active || ''}:${url.href}`;
+      const key = `solace:newest:v2:${window.Shopify?.country || ''}:${window.Shopify?.currency?.active || ''}:${url.href}`;
       try {
         const cached = JSON.parse(sessionStorage.getItem(key));
-        if (cached?.expires > Date.now() && cached.count === Number(this.page.dataset.resultsCount)) return cached.products;
+        if (cached?.expires > Date.now() && cached.sourceCount === Number(this.page.dataset.resultsCount)
+          && Array.isArray(cached.products) && Number.isInteger(cached.excludedCount) && cached.excludedCount >= 0
+          && cached.products.length + cached.excludedCount === cached.sourceCount) return cached.products;
       } catch (_) { /* Storage can be unavailable in private browsing. */ }
       const signal = this.controller.signal;
       const loadPage = async (number, expectedPages) => {
@@ -115,11 +118,13 @@
           throw error;
         }
         if (!Array.isArray(data.products) || !Number.isInteger(data.pages) || data.pages < 1 || data.pages > 20) throw new Error('Invalid search index');
+        if (!Number.isInteger(data.excludedCount) || data.excludedCount < 0 || !Number.isInteger(data.scannedCount)
+          || data.scannedCount < 0 || data.scannedCount > 50 || data.products.length + data.excludedCount !== data.scannedCount) throw new Error('Invalid search index counts');
         if (data.count !== Number(this.page.dataset.resultsCount) || (expectedPages && data.pages !== expectedPages)) throw new Error('Search changed while loading. Please retry.');
         return data;
       };
       const first = await loadPage(1);
-      const batches = [first.products];
+      const batches = [first];
       let nextPage = 2;
       try {
         await Promise.all(Array.from({ length: Math.min(2, first.pages - 1) }, async () => {
@@ -127,7 +132,7 @@
             if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
             const number = nextPage++;
             const data = await loadPage(number, first.pages);
-            batches[number - 1] = data.products;
+            batches[number - 1] = data;
           }
         }));
       } catch (error) {
@@ -135,13 +140,26 @@
         throw error;
       }
       // Keep source-page order for stable date ties, regardless of completion order.
-      const products = batches.flat();
+      const products = batches.flatMap((batch) => batch.products);
+      const excludedCount = batches.reduce((total, batch) => total + batch.excludedCount, 0);
+      const scannedCount = batches.reduce((total, batch) => total + batch.scannedCount, 0);
       const sorted = [...new Map(products.map((product) => [product.id, product])).values()].sort((a, b) => b.date - a.date);
-      if (sorted.length !== Number(this.page.dataset.resultsCount)) throw new Error('Incomplete search index');
+      // Excluded products still belong to Shopify's raw result count. Verify
+      // every source result was accounted for, without expecting it to be visible.
+      if (scannedCount !== Number(this.page.dataset.resultsCount) || sorted.length + excludedCount !== scannedCount) throw new Error('Incomplete search index');
       try {
-        sessionStorage.setItem(key, JSON.stringify({ products: sorted, count: sorted.length, expires: Date.now() + 600000 }));
+        sessionStorage.setItem(key, JSON.stringify({ products: sorted, sourceCount: scannedCount, excludedCount, expires: Date.now() + 600000 }));
       } catch (_) { /* Continue without caching if storage is full. */ }
       return sorted;
+    }
+
+    updateVisibleCount() {
+      const count = this.products.length;
+      this.page.dataset.visibleResultsCount = count;
+      const headingCount = this.page.querySelector('.js-search-count');
+      if (headingCount) headingCount.textContent = count;
+      const form = document.querySelector('[data-module-drawers-drawer="search-filters"] [data-collection-filter-app-form]');
+      form?.dispatchEvent(new CustomEvent('search:visible-count', { detail: { count } }));
     }
 
     async loadCards(products) {
@@ -197,12 +215,25 @@
 
     render(products, current, pages) {
       this.querySelector('[role="status"]')?.remove();
+      if (!this.products.length) {
+        this.page.querySelector('.clc-List')?.remove();
+        if (!this.page.querySelector('.search-empty')) {
+          const template = this.page.querySelector('.js-search-empty-template');
+          if (template) this.page.querySelector('.lyt-Container').append(template.content.cloneNode(true));
+        }
+        this.rendered = true;
+        return;
+      }
+      this.page.querySelector('.search-empty')?.remove();
       let grid = this.page.querySelector(this.selectors.grid);
       if (!grid) {
-        const list = document.createElement('section');
-        list.className = `clc-List clc-List--mobile-columns-${this.page.dataset.mobileColumns || '2'}`;
+        let list = this.page.querySelector('.clc-List');
+        if (!list) {
+          list = document.createElement('section');
+          list.className = `clc-List clc-List--mobile-columns-${this.page.dataset.mobileColumns || '2'}`;
+          this.page.querySelector('.lyt-Container').append(list);
+        }
         list.innerHTML = '<div class="prd-List"><div class="prd-List_Items prd-List_Items--3-col"></div></div>';
-        this.page.querySelector('.search-empty')?.replaceWith(list);
         grid = list.querySelector(this.selectors.grid);
       }
       this.rendered = true;
