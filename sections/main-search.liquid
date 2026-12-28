@@ -4,8 +4,11 @@
   <div data-search-cards>
     {%- for card_handle in card_handles limit: 20 -%}
       {%- assign card_product = all_products[card_handle] -%}
+      {%- if card_product != blank and card_product.tags contains 'remove-klevu' -%}
+        {%- continue -%}
+      {%- endif -%}
       {%- if card_product != blank -%}
-        <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ card_product.id }}">
+        <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ card_product.id }}" data-product-handle="{{ card_product.handle | escape }}">
           {%- render 'product-card', product: card_product, enable_card_swipe: true, packshot_when_available: true,
             check_first_image_tag: section.settings.enable_first_image_last_tag,
             first_image_as_hover: section.settings.set_first_image_as_hover -%}
@@ -69,6 +72,7 @@
   {{ 'main-collection.css' | asset_url | stylesheet_tag }}
   {{ 'collection-pagination.css' | asset_url | stylesheet_tag }}
   {{ 'main-search.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'search-data.js' | asset_url }}" defer="defer"></script>
   <script src="{{ 'search-newest.js' | asset_url }}" defer="defer"></script>
   <script src="{{ 'main-search.js' | asset_url }}" defer="defer"></script>
 
@@ -101,7 +105,7 @@
             {%- endif -%}
 
             {%- assign visible_product_count = visible_product_count | plus: 1 -%}
-            <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ item.id }}" data-created-at="{{ item.created_at | date: '%s' }}">
+            <div class="prd-List_Item js-Animate js-search-product" data-animation="Fade" data-product-id="{{ item.id }}" data-product-handle="{{ item.handle | escape }}" data-created-at="{{ item.created_at | date: '%s' }}">
               {%- render 'product-card',
                 product: item,
                 enable_card_swipe: true,

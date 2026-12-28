@@ -428,28 +428,13 @@ if (!customElements.get('predictive-search')) {
       this.showLoading(true);
 
       try {
-        const preferredQuery = window.SolaceSearch.preferredQuery(query);
-        let searchQuery = preferredQuery;
-        let json = await this.requestSuggestions(preferredQuery, signal);
+        const resolved = await window.SolaceSearch.resolveQuery(query, async (term) => {
+          const data = await this.requestSuggestions(term, signal);
+          return { count: data?.resources?.results?.products?.length || 0, data };
+        });
         if (signal.aborted) return;
-
-        // Retain typo, SKU and descriptive searches when titles/tags do not match.
-        if (!json?.resources?.results?.products?.length && preferredQuery !== query) {
-          searchQuery = query;
-          json = await this.requestSuggestions(query, signal);
-        }
-        if (signal.aborted) return;
-        // Field-scoped searches omit query suggestions; request those with the
-        // customer's text so the suggested-search links remain available.
-        if (searchQuery !== query) {
-          try {
-            const suggestions = await this.requestSuggestions(query, signal, 'query');
-            json.resources.results.queries = suggestions?.resources?.results?.queries || [];
-          } catch (error) {
-            if (error.name === 'AbortError') return;
-          }
-        }
-        if (signal.aborted) return;
+        const searchQuery = resolved.query;
+        const json = resolved.result.data;
         json.searchQuery = searchQuery;
 
         // Manage cache size limit
@@ -463,6 +448,15 @@ if (!customElements.get('predictive-search')) {
         if (this.currentQuery === query) {
           this.showLoading(false);
           this.renderResults(query, json);
+        }
+        // Product cards are ready now; query suggestions should not delay them.
+        if (searchQuery !== query && json?.resources?.results?.products?.length) {
+          try {
+            const suggestions = await this.requestSuggestions(query, signal, 'query');
+            if (signal.aborted) return;
+            json.resources.results.queries = suggestions?.resources?.results?.queries || [];
+            if (this.currentQuery === query) this.renderQueries(json.resources.results.queries);
+          } catch (_) { /* Keep the product results if suggestions fail. */ }
         }
       } catch (err) {
         if (err.name !== 'AbortError') {
@@ -524,6 +518,30 @@ if (!customElements.get('predictive-search')) {
       this.resultsContainer.setAttribute('aria-busy', 'false');
     }
 
+    renderQueries(queries) {
+      if (this.queriesList) {
+        this.queriesList.innerHTML = queries
+          .slice(0, this.maxQueries)
+          .map(
+            (item, idx) => `
+            <li class="pred-Search_QueryItem js-predictive-search-query-item" role="presentation">
+              <a
+                id="${this.resultsContainer?.id || 'predictive-search'}-query-${idx}"
+                class="pred-Search_QueryLink text-reg-12 js-predictive-search-query-link"
+                href="${this.escapeHtml(this.sanitizeUrl(item.url || `${this.searchUrl}?q=${encodeURIComponent(item.text)}`))}"
+                role="option"
+                aria-selected="false"
+              >
+                ${this.escapeHtml(item.text)}
+              </a>
+            </li>`
+          )
+          .join('');
+      }
+      this.clearActiveDescendant();
+
+    }
+
     renderResults(query, data) {
       const queries = data?.resources?.results?.queries || [];
       const products = data?.resources?.results?.products || [];
@@ -552,26 +570,7 @@ if (!customElements.get('predictive-search')) {
         this.suggestedEl.style.display = 'none';
       }
 
-      if (this.queriesList) {
-        this.queriesList.innerHTML = queries
-          .slice(0, this.maxQueries)
-          .map(
-            (item, idx) => `
-            <li class="pred-Search_QueryItem js-predictive-search-query-item" role="presentation">
-              <a
-                id="${this.resultsContainer?.id || 'predictive-search'}-query-${idx}"
-                class="pred-Search_QueryLink text-reg-12 js-predictive-search-query-link"
-                href="${this.escapeHtml(this.sanitizeUrl(item.url || `${this.searchUrl}?q=${encodeURIComponent(item.text)}`))}"
-                role="option"
-                aria-selected="false"
-              >
-                ${this.escapeHtml(item.text)}
-              </a>
-            </li>`
-          )
-          .join('');
-      }
-      this.clearActiveDescendant();
+      this.renderQueries(queries);
 
       if (this.viewAllLink) {
         this.viewAllLink.href = this.getSearchPageUrl(query);

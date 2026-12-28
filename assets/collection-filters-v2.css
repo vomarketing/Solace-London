@@ -1,3 +1,7 @@
+collection-filter-app {
+  display: block;
+}
+
 .drw-Drawer[data-module-drawers-drawer="clc-filters"],
 .drw-Drawer[data-module-drawers-drawer="search-filters"] {
   width: 39.58vw;
