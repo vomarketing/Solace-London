@@ -35,7 +35,7 @@
   endif
 -%}
 
-<div class="collection-filter-app collection-filter-v2" data-collection-filter-app>
+<collection-filter-app class="collection-filter-app collection-filter-v2" data-collection-filter-app>
   <form class="collection-filter-v2__form" action="{{ form_action }}" method="get" data-collection-filter-app-form data-section-id="{{ section.id }}" data-default-sort="{{ default_sort | escape }}">
     {%- if context == 'search' -%}
       <input type="hidden" name="q" value="{{ search.terms | replace: '&quot;', '"' | escape }}">
@@ -160,4 +160,4 @@
       </button>
     </div>
   </form>
-</div>
+</collection-filter-app>

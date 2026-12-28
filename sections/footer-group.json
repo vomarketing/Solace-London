@@ -11,22 +11,22 @@
   "type": "footer",
   "name": "Footer group",
   "sections": {
-    "promo_bar_VVXHMe": {
+    "promo_bar_3WDhX8": {
       "type": "promo-bar",
       "name": "Promo bar",
       "settings": {
-        "enabled": true,
+        "enabled": false,
         "text": "Spring / Summer 27 Coming Soon",
         "link": "",
-        "popup_enabled": true,
-        "popup_heading": "Promo Popup Title",
-        "popup_text": "<p>promo popup title text lorem ipsum promo popup title text lorem ipsum</p>",
-        "button_label": "News",
+        "popup_enabled": false,
+        "popup_heading": "",
+        "popup_text": "",
+        "button_label": "",
         "button_action": "link",
-        "button_link": "shopify://blogs/news",
+        "button_link": "",
         "position": "bottom",
-        "background_color": "#E20D0D",
-        "text_color": "#FFFFFF",
+        "background_color": "#ffffff",
+        "text_color": "#000000",
         "show_on": "all",
         "show_on_index": false,
         "show_on_collection": false,
@@ -116,7 +116,7 @@
     }
   },
   "order": [
-    "promo_bar_VVXHMe",
+    "promo_bar_3WDhX8",
     "footer",
     "store-switcher"
   ]

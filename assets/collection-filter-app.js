@@ -1,37 +1,43 @@
 (() => {
   const init = (root) => {
-    if (root.dataset.collectionFilterAppInitialized === 'true') return;
-    root.dataset.collectionFilterAppInitialized = 'true';
-
     const form = root.querySelector('[data-collection-filter-app-form]');
     const count = root.querySelector('[data-collection-filter-app-result-count]');
     const submit = root.querySelector('[data-collection-filter-app-submit]');
     const clear = root.querySelector('[data-collection-filter-clear]');
     if (!form || !count || !submit) return;
 
-    if (form.querySelector('input[name="q"]')) {
+    const lifecycle = new AbortController();
+    const listen = (element, type, callback) => element.addEventListener(type, callback, { signal: lifecycle.signal });
+    const isSearch = !!form.querySelector('input[name="q"]');
+    let request;
+    let drawerObserver;
+    root.cleanup = () => {
+      lifecycle.abort();
+      request?.abort();
+      drawerObserver?.disconnect();
+    };
+
+    if (isSearch) {
       form.dataset.defaultSort = 'created-descending';
       const sort = new URL(window.location.href).searchParams.get('sort_by') || 'created-descending';
-      form.querySelectorAll('[name="sort_by"]').forEach((input) => {
-        input.checked = input.value === sort;
-      });
+      form.querySelectorAll('[name="sort_by"]').forEach((input) => { input.checked = input.value === sort; });
     }
 
     const groups = Array.from(root.querySelectorAll('.collection-filter-v2__group'));
-    const initialInputState = Array.from(form.querySelectorAll('input')).map((input) => ({
-      input,
-      checked: input.checked
-    }));
+    const initialInputState = Array.from(form.querySelectorAll('input')).map((input) => ({ input, checked: input.checked }));
     const initialGroupState = groups.map((group) => group.open);
-    const initialResultCount = count.textContent;
-    let request;
+    let initialResultCount = count.textContent;
+    const filtersUnchanged = () => initialInputState.every(({ input, checked }) => input.type === 'radio' || input.checked === checked);
+
+    listen(form, 'search:visible-count', (event) => {
+      initialResultCount = String(event.detail.count);
+      if (!request && filtersUnchanged()) count.textContent = initialResultCount;
+    });
 
     groups.forEach((group) => {
-      group.addEventListener('toggle', () => {
+      listen(group, 'toggle', () => {
         if (!group.open) return;
-        groups.forEach((other) => {
-          if (other !== group) other.open = false;
-        });
+        groups.forEach((other) => { if (other !== group) other.open = false; });
       });
     });
 
@@ -40,24 +46,28 @@
       const selectedSort = form.querySelector('input[type="radio"][name="sort_by"]:checked');
       const hasSelectedSort = !!selectedSort && selectedSort.value !== form.dataset.defaultSort;
       groups.forEach((group) => {
-        const isSelected = group.classList.contains('collection-filter-v2__group--sort')
-          ? hasSelectedSort
-          : !!group.querySelector('input[type="checkbox"]:checked');
-        group.classList.toggle('has-selection', isSelected);
+        const selected = group.classList.contains('collection-filter-v2__group--sort')
+          ? hasSelectedSort : !!group.querySelector('input[type="checkbox"]:checked');
+        group.classList.toggle('has-selection', selected);
       });
       if (clear) clear.hidden = !hasSelectedFilter && !hasSelectedSort;
     };
     updateSelectionState();
 
+    listen(form, 'search:applied-sort', (event) => {
+      initialInputState.forEach((state) => {
+        if (state.input.name !== 'sort_by') return;
+        state.checked = state.input.value === event.detail.sort;
+        state.input.checked = state.checked;
+      });
+      updateSelectionState();
+    });
+
     const restoreAppliedState = () => {
-      if (request) request.abort();
+      request?.abort();
       request = null;
-      initialInputState.forEach(({ input, checked }) => {
-        input.checked = checked;
-      });
-      groups.forEach((group, index) => {
-        group.open = initialGroupState[index];
-      });
+      initialInputState.forEach(({ input, checked }) => { input.checked = checked; });
+      groups.forEach((group, index) => { group.open = initialGroupState[index]; });
       count.textContent = initialResultCount;
       submit.removeAttribute('aria-busy');
       updateSelectionState();
@@ -65,7 +75,7 @@
 
     const drawer = root.closest('[data-module-drawers-drawer]');
     if (drawer && 'MutationObserver' in window) {
-      const drawerObserver = new MutationObserver(() => {
+      drawerObserver = new MutationObserver(() => {
         if (!drawer.classList.contains('drw-Drawer-active')) restoreAppliedState();
       });
       drawerObserver.observe(drawer, { attributes: true, attributeFilter: ['class'] });
@@ -79,55 +89,65 @@
       return url;
     };
 
-    form.addEventListener('submit', (event) => {
+    listen(form, 'submit', (event) => {
       event.preventDefault();
       window.location.assign(selectedUrl().href);
     });
 
-    if (clear) {
-      clear.addEventListener('click', () => {
-        form.querySelectorAll('input[type="checkbox"]:checked').forEach((input) => {
-          input.checked = false;
-        });
-        form.querySelectorAll('input[type="radio"][name="sort_by"]').forEach((input) => {
-          input.checked = input.value === form.dataset.defaultSort;
-        });
-        form.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-    }
+    if (clear) listen(clear, 'click', () => {
+      form.querySelectorAll('input[type="checkbox"]:checked').forEach((input) => { input.checked = false; });
+      form.querySelectorAll('input[type="radio"][name="sort_by"]').forEach((input) => { input.checked = input.value === form.dataset.defaultSort; });
+      form.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 
-    form.addEventListener('change', async () => {
+    listen(form, 'change', async () => {
       updateSelectionState();
-      if (request) request.abort();
+      request?.abort();
+      request = null;
+      // Sorting does not change the matching products. Reuse the applied count.
+      if (isSearch && filtersUnchanged()) {
+        count.textContent = initialResultCount;
+        submit.removeAttribute('aria-busy');
+        return;
+      }
       const controller = new AbortController();
       request = controller;
       submit.setAttribute('aria-busy', 'true');
       count.textContent = '…';
-
-      const url = selectedUrl();
-      if (form.querySelector('input[name="q"]')) {
-        if (form.dataset.searchQuery) url.searchParams.set('q', form.dataset.searchQuery);
-        url.searchParams.set('type', 'product');
-        if (url.searchParams.get('sort_by') === 'created-descending') url.searchParams.delete('sort_by');
-      }
-      url.searchParams.set('section_id', form.dataset.sectionId);
-
       try {
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) throw new Error(`Section request failed: ${response.status}`);
-        const documentFragment = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const nextCount = documentFragment.querySelector('[data-collection-filter-app-result-count]');
-        count.textContent = nextCount ? nextCount.textContent : '—';
+        const url = selectedUrl();
+        let nextCount;
+        if (isSearch) {
+          const query = form.querySelector('input[name="q"]').value;
+          nextCount = String(await window.SolaceSearch.resolveCount(url, query, controller.signal));
+        } else {
+          url.searchParams.set('section_id', form.dataset.sectionId);
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new Error(`Section request failed: ${response.status}`);
+          const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+          nextCount = doc.querySelector('[data-collection-filter-app-result-count]')?.textContent || '—';
+        }
+        if (!controller.signal.aborted && request === controller) count.textContent = nextCount;
       } catch (error) {
-        if (error.name !== 'AbortError') count.textContent = '—';
+        if (!controller.signal.aborted && request === controller) count.textContent = '—';
       } finally {
-        if (!controller.signal.aborted) submit.removeAttribute('aria-busy');
+        if (request === controller) {
+          request = null;
+          submit.removeAttribute('aria-busy');
+        }
       }
     });
   };
 
-  document.querySelectorAll('[data-collection-filter-app]').forEach(init);
-  document.addEventListener('shopify:section:load', (event) => {
-    event.target.querySelectorAll('[data-collection-filter-app]').forEach(init);
-  });
+  class CollectionFilterApp extends HTMLElement {
+    connectedCallback() {
+      this.cleanup?.();
+      init(this);
+    }
+    disconnectedCallback() {
+      this.cleanup?.();
+      this.cleanup = null;
+    }
+  }
+  if (!customElements.get('collection-filter-app')) customElements.define('collection-filter-app', CollectionFilterApp);
 })();

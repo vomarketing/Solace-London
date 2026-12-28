@@ -16,7 +16,7 @@
   };
 
   const updateSearchMetadata = (page) => {
-    const count = Number.parseInt(page.dataset.resultsCount, 10);
+    const count = Number.parseInt(page.dataset.visibleResultsCount ?? page.dataset.resultsCount, 10);
     if (!Number.isFinite(count) || count < 0) return;
 
     const updateCount = (title) =>
@@ -65,7 +65,6 @@
     updateSearchLinks(page, url, query || '');
     if (!query) return;
 
-    const preferredQuery = window.SolaceSearch.preferredQuery(query);
     const sectionUrl = new URL(currentUrl);
     const newest = !url.searchParams.get('sort_by') || url.searchParams.get('sort_by') === 'created-descending';
     if (newest) sectionUrl.searchParams.set('page', '1');
@@ -77,19 +76,18 @@
     try {
       const request = async (term) => {
         sectionUrl.searchParams.set('q', term);
-        const response = await window.SolaceSearch.request(sectionUrl.href);
-        if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
-        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const html = await window.SolaceSearch.request(sectionUrl.href);
+        const doc = new DOMParser().parseFromString(html, 'text/html');
         const result = doc.querySelector('.js-search-page');
         if (!result) throw new Error('Search section missing');
         return result;
       };
-      let resolvedQuery = preferredQuery;
-      let nextPage = await request(resolvedQuery);
-      if (Number(nextPage.dataset.resultsCount) === 0 && preferredQuery !== query) {
-        resolvedQuery = query;
-        nextPage = await request(query);
-      }
+      const resolved = await window.SolaceSearch.resolveQuery(query, async (term) => {
+        const nextPage = await request(term);
+        return { count: Number(nextPage.dataset.resultsCount), page: nextPage };
+      });
+      let resolvedQuery = resolved.query;
+      const nextPage = resolved.result.page;
       if (page.isConnected && window.location.href === currentUrl) {
         const drawer = document.querySelector('[data-module-drawers-drawer="search-filters"]');
         const nextDrawer = nextPage.querySelector('[data-module-drawers-drawer="search-filters"]');
@@ -111,9 +109,30 @@
       }
     } catch (error) {
       console.warn('[MainSearch] Preferred search error:', error);
+      return false;
     } finally {
       page.removeAttribute('aria-busy');
     }
+  };
+
+  const countNativeResults = async (page) => {
+    const url = new URL(window.location.href);
+    const sort = url.searchParams.get('sort_by') || 'created-descending';
+    if (sort === 'created-descending') return;
+    const count = Number(page.dataset.resultsCount);
+    const query = (url.searchParams.get('q') || '').trim();
+    const resolved = page.dataset.resolvedQuery;
+    let visibleCount = count;
+    if (count && (resolved === query || resolved !== window.SolaceSearch.preferredQuery(query))) {
+      const size = Number(page.dataset.pageSize) || 16;
+      if (count <= size && (Number(url.searchParams.get('page')) || 1) === 1) {
+        visibleCount = page.querySelectorAll('.js-search-product').length;
+      } else {
+        url.searchParams.set('q', resolved);
+        visibleCount = (await window.SolaceSearch.loadIndex(url, { expectedCount: count })).products.length;
+      }
+    }
+    window.SolaceSearch.applyVisibleCount(page, visibleCount);
   };
 
   const loadTerms = async (quick) => {
@@ -167,12 +186,15 @@
       page.dataset.searchPageInitialized = 'true';
 
       try {
-        await preferRelevantResults(page);
+        if (await preferRelevantResults(page) === false) return;
         if (page.isConnected) {
           initQuickSearch(page);
           await window.SolaceSearch.sortNewest(page);
+          await countNativeResults(page);
           updateSearchMetadata(page);
         }
+      } catch (error) {
+        console.warn('[MainSearch] Result count unavailable:', error);
       } finally {
         page.removeAttribute('data-search-pending');
         page.removeAttribute('aria-busy');
@@ -180,6 +202,7 @@
     });
   };
 
+  window.SolaceSearch.updateMetadata = updateSearchMetadata;
   init(document);
   document.addEventListener('shopify:section:load', (event) => init(event.target));
 })();
